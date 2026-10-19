@@ -94,6 +94,16 @@ class ParserTests(unittest.TestCase):
             parse('x = do_something(1)', '<test>')
         self.assertIn('未知的转换函数', str(caught.exception))
 
+    def test_reserved_word_as_assignment_target(self):
+        with self.assertRaises(SourceError) as caught:
+            parse('True = 1', '<test>')
+        self.assertIn('变量名不能使用保留字', str(caught.exception))
+
+    def test_conversion_without_parentheses(self):
+        with self.assertRaises(SourceError) as caught:
+            parse('x = int', '<test>')
+        self.assertIn('转换函数', str(caught.exception))
+
 
 class InferTests(unittest.TestCase):
     def infer(self, source: str, **kwargs):

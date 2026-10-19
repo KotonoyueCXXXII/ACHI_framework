@@ -239,6 +239,8 @@ class Parser:
 
     def parse_assign(self) -> Assign:
         target = self.advance()
+        if target.value in RESERVED or target.value in CONVERSIONS:
+            self.fail(f'变量名不能使用保留字 {target.value}', target.offset)
         self.expect('=', '赋值语句要在变量名后写 =')
         value = self.parse_expression()
         if self.at(','):
@@ -286,8 +288,8 @@ class Parser:
     def parse_for(self) -> For:
         start = self.advance()
         variable = self.expect_word('for 循环缺少循环变量')
-        if variable.value in RESERVED:
-            self.fail(f'循环变量不能使用关键字 {variable.value}', variable.offset)
+        if variable.value in RESERVED or variable.value in CONVERSIONS:
+            self.fail(f'循环变量不能使用保留字 {variable.value}', variable.offset)
         self.expect(',', 'for 循环要在变量后写 ,')
         count = self.parse_expression()
         self.expect(':', 'for 循环的次数表达式后要写 :')
@@ -416,6 +418,8 @@ class Parser:
                 return self.parse_conversion()
             if token.value in RESERVED:
                 self.fail(f'表达式位置不能使用关键字 {token.value}')
+            if token.value in CONVERSIONS:
+                self.fail(f'{token.value} 是转换函数，后面要写 (')
             self.advance()
             return Identifier(token.offset, token.value)
 

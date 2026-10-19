@@ -127,6 +127,37 @@ class InferTests(unittest.TestCase):
             "x = {func, strings.replace('a', 1, 'b')}")
         self.assertTrue(any('应为 str，实际是 int' in m for m in messages))
 
+    def test_builtin_return_type_is_tracked_to_variable(self):
+        source = (
+            "level = {func, world.GetLevelId()}\n"
+            "p = {func, entity.GetExtraData(level, 'k')}\n"
+            "return p\n"
+        )
+        messages = self.messages(source)
+        self.assertTrue(any('（entityId）应为 str，实际是 Ptr[str]' in m
+                            for m in messages), messages)
+
+    def test_builtin_result_feeds_next_builtin(self):
+        source = (
+            "count = {func, slices.length({func, world.GetPlayerList()})}\n"
+            "code = {func, strings.sub('abcd', count, count)}\n"
+            "return code\n"
+        )
+        self.assertEqual(self.messages(source), [])
+
+    def test_function_call_first_argument_must_be_str(self):
+        messages = self.messages('x = {func, function.call(1)}')
+        self.assertTrue(any('（funcName）应为 str，实际是 int' in m
+                            for m in messages), messages)
+
+    def test_function_call_rest_args_and_return_are_any(self):
+        source = (
+            "x = {func, function.call('foo', 1, 'a', True)}\n"
+            "y = {func, strings.replace(x, 'a', 'b')}\n"
+            "return y\n"
+        )
+        self.assertEqual(self.messages(source), [])
+
     def test_undefined_variable(self):
         self.assertTrue(any('变量' in m for m in self.messages('y = x + 1')))
 

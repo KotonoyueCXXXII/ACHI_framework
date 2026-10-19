@@ -22,7 +22,7 @@
         {
             "label": "HPL: 静态检查",
             "type": "shell",
-            "command": "uv run python scripts/check.py",
+            "command": "uv run python build.py check",
             "problemMatcher": {
                 "owner": "hpl-check",
                 "fileLocation": ["relative", "${workspaceFolder}"],
@@ -39,7 +39,7 @@
         {
             "label": "HPL: 运行测试",
             "type": "shell",
-            "command": "uv run python scripts/test.py",
+            "command": "uv run python build.py test",
             "group": { "kind": "test", "isDefault": true },
             "problemMatcher": []
         }

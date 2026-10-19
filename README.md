@@ -29,8 +29,8 @@ uv sync
 uv run python build.py
 # 上传 install.mcfunction 到服务器执行
 
-uv run python scripts/check.py   # 只检查，不构建
-uv run python scripts/test.py    # 运行框架自身的单元测试
+uv run python build.py check   # 只检查，不构建
+uv run python build.py test    # 运行框架自身的单元测试
 ```
 
 VSCode 已配置 `Ctrl+Shift+B` 构建任务；诊断会带 `文件(行,列)`。
@@ -39,7 +39,7 @@ VSCode 已配置 `Ctrl+Shift+B` 构建任务；诊断会带 `文件(行,列)`。
 
 ```text
 HPL_framework/
-├── build.py                 ← 构建入口（薄壳，实现见 scripts/src）
+├── build.py                 ← 唯一入口（构建 / check / test）
 ├── pyproject.toml
 ├── 01_init/                 ← 初始化，导入时自动调用一次
 ├── 02_events/               ← 系统事件监听，一个文件一个侦听器
@@ -48,8 +48,6 @@ HPL_framework/
 │   └── util/                ← 框架工具函数
 ├── 04_forms/                ← 表单，路径即表单名
 ├── scripts/                 ← Python 实现与测试
-│   ├── check.py             ← 检查入口（薄壳）
-│   ├── test.py              ← 测试入口
 │   ├── src/hpl/             ← 框架实现（src layout）
 │   └── tests/               ← unittest + 黄金产物
 ├── EVENTS/                  ← 服务端事件源文档
@@ -59,7 +57,7 @@ HPL_framework/
 └── README.md
 ```
 
-根目录只保留入口脚本与 HPL 源码；Python 实现集中在 `scripts/src/hpl/`，避免根目录膨胀。
+根目录只保留 `build.py` 与 HPL 源码；Python 实现集中在 `scripts/src/hpl/`，避免根目录膨胀。
 
 ## 源文件规则
 
@@ -156,7 +154,7 @@ OnError:
 
 ```bash
 uv run python build.py          # 构建并检查
-uv run python scripts/check.py  # 只检查
+uv run python build.py check    # 只检查
 
 uv run python build.py --no-check-func-refs
 uv run python build.py --no-check-form-refs
@@ -196,7 +194,7 @@ uv run python build.py --no-check-types
 ## 测试与回归
 
 ```bash
-uv run python scripts/test.py
+uv run python build.py test
 ```
 
 测试使用标准库 `unittest`，不新增依赖：
@@ -233,7 +231,7 @@ uv run python scripts/test.py
 | `hpl/checks/` | 七组静态检查与诊断汇总 |
 | `hpl/registry.py` / `builder.py` / `cli.py` | 注册清单、五步管线、命令行入口 |
 
-构建与检查都只依赖标准库；所有对外入口（`build.py`、`scripts/check.py`、`scripts/test.py`）都只做路径注入，逻辑在 `scripts/src/hpl/`。
+构建与检查都只依赖标准库；唯一对外入口 `build.py` 负责注入 `scripts/src` 并按子命令分发，逻辑在 `scripts/src/hpl/`。
 
 `pyproject.toml` 内含 `[tool.pyright]` 配置：使用 Pylance / pyright 时按 Python 3.11 检查实现与入口脚本（不纳入构建运行依赖）。
 

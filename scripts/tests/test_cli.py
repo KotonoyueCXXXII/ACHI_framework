@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from hpl.cli import parse_args
+from hpl.cli import parse_args, split_command
 from hpl.paths import Project
 
 
@@ -27,6 +27,15 @@ class ArgumentTests(unittest.TestCase):
         self.assertFalse(args.check_syntax)
         self.assertFalse(args.check_api)
         self.assertFalse(args.check_types)
+
+    def test_subcommands_are_split_from_build_flags(self):
+        self.assertEqual(split_command([]), ('build', []))
+        self.assertEqual(split_command(['--no-check-types']),
+                         ('build', ['--no-check-types']))
+        self.assertEqual(split_command(['check']), ('check', []))
+        self.assertEqual(split_command(['test']), ('test', []))
+        self.assertEqual(split_command(['test', 'extra']),
+                         ('test', ['extra']))
 
 
 class ProjectTests(unittest.TestCase):

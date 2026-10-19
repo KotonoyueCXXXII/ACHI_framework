@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [tool.pyright]
-include = ["build.py", "scripts/src", "scripts/tests", "scripts/check.py", "scripts/test.py"]
+include = ["build.py", "scripts/src", "scripts/tests"]
 exclude = ["**/__pycache__", "scripts/tests/golden"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"

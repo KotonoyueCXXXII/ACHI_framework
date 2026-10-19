@@ -1,14 +1,17 @@
-"""命令行入口：``build.py`` 与 ``scripts/check.py`` 的共用实现。"""
+"""命令行入口：``python build.py [build|check|test]``。"""
 
 from __future__ import annotations
 
 import argparse
 import sys
+import unittest
 
 from .builder import BuildFailed, build
 from .checks import CheckOptions, CheckReport, check_project
 from .errors import Diagnostic, SourceError
 from .paths import Project
+
+COMMANDS = ('build', 'check', 'test')
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -52,7 +55,7 @@ def _print_registry(project: Project, counts: tuple[int, int, int]) -> None:
     print(f'Uninstall: {project.uninstall_path}')
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_main(argv: list[str] | None = None) -> int:
     """构建入口。"""
     args = parse_args(argv)
     project = Project.default()
@@ -86,9 +89,8 @@ def _print_group(diagnostics: tuple[Diagnostic, ...]) -> None:
         print(f'    {diagnostic}')
 
 
-def check_main(argv: list[str] | None = None) -> int:
+def check_main() -> int:
     """只做静态检查。"""
-    del argv  # 检查入口暂不接受参数，保持与旧脚本一致
     project = Project.default()
     report: CheckReport = check_project(project, CheckOptions())
 
@@ -115,5 +117,36 @@ def check_main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def test_main() -> int:
+    """运行 ``scripts/tests`` 下的 unittest。"""
+    scripts = Project.default().root / 'scripts'
+    for path in (scripts, scripts / 'src'):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    suite = unittest.defaultTestLoader.discover(
+        str(scripts / 'tests'), top_level_dir=str(scripts))
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
+def split_command(argv: list[str]) -> tuple[str, list[str]]:
+    """把 ``check`` / ``test`` 子命令与构建参数分开（默认 build）。"""
+    if argv and argv[0] in COMMANDS:
+        return argv[0], argv[1:]
+    return 'build', argv
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``build.py`` 的总入口。"""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command, rest = split_command(argv)
+    if command in ('check', 'test'):
+        if rest:
+            print(f'用法：python build.py {command}', file=sys.stderr)
+            return 2
+        return check_main() if command == 'check' else test_main()
+    return build_main(rest)
+
+
 if __name__ == '__main__':
-    sys.exit(check_main())
+    sys.exit(main())

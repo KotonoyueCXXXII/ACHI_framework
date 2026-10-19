@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from .paths import Project
+from paths import Project
 
 _REGISTRY_KEYS = ('events', 'functions', 'forms')
 

@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 from typing import Iterable
 
-from ..errors import Diagnostic
-from ..paths import SOURCE_DIRS, Project
-from ..source import read_source
-from ..text import column_at, line_at, mask_comments
+from errors import Diagnostic
+from paths import SOURCE_DIRS, Project
+from source import read_source
+from text import column_at, line_at, mask_comments
 
 # 排除目录（相对于项目根目录，仅跳过“调用扫描”，其函数名仍视为有效）
 EXCLUDED_SUBDIRS = frozenset({'03_functions/test'})

@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
 
-from .lang.types import Type, parse_type
+from lang.types import Type, parse_type
 
 DOC_FILES = ('04a_python_api.md', '04b_modsdk_api.md', '04c_internal_api.md')
 

@@ -12,19 +12,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Mapping
 
-from ..api import ApiCatalog, default_catalog
-from ..errors import Diagnostic, SourceError
-from ..forms import CodeBlock, parse_form_doc, parse_kind
-from ..lang.ast import Program
-from ..lang.infer import (
+from api import ApiCatalog, default_catalog
+from errors import Diagnostic, SourceError
+from forms import CodeBlock, parse_form_doc, parse_kind
+from lang.ast import Program
+from lang.infer import (
     CATEGORY_API,
     CATEGORY_SYNTAX,
     CATEGORY_TYPE,
     InferenceResult,
     infer_program,
 )
-from ..lang.parser import parse
-from ..lang.types import (
+from lang.parser import parse
+from lang.types import (
     ANY,
     BOOL,
     FLOAT,
@@ -33,10 +33,10 @@ from ..lang.types import (
     Type,
     definitely_incompatible,
 )
-from ..manifest import Manifest
-from ..paths import EVENT_DIR, FUNCTION_DIR
-from ..source import SourceFile
-from ..text import strip_comments
+from manifest import Manifest
+from paths import EVENT_DIR, FUNCTION_DIR
+from source import SourceFile
+from text import strip_comments
 
 TOP_PROPERTY_TYPES: Mapping[str, Type] = {
     'title': STR,

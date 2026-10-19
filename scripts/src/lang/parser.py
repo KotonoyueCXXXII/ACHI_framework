@@ -34,8 +34,8 @@ from .ast import (
     Stmt,
     Unary,
 )
-from ..errors import SourceError
-from ..text import column_at, line_at, mask_comments
+from errors import SourceError
+from text import column_at, line_at, mask_comments
 
 CONVERSIONS = frozenset({'int', 'str', 'float', 'bool'})
 BASE_TYPES = frozenset({'int', 'str', 'float', 'bool'})

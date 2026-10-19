@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from hpl.api import load_catalog
-from hpl.lang.types import (
+from api import load_catalog
+from lang.types import (
     ANY,
     FLOAT,
     INT,

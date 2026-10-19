@@ -16,9 +16,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
-from ..api import ApiCatalog, Signature
-from ..errors import Diagnostic
-from ..text import column_at, line_at
+from api import ApiCatalog, Signature
+from errors import Diagnostic
+from text import column_at, line_at
 from .ast import (
     Assign,
     Binary,

@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from hpl.errors import SourceError
-from hpl.paths import Project
-from hpl.source import (
+from errors import SourceError
+from paths import Project
+from source import (
     event_name,
     form_name,
     function_name,

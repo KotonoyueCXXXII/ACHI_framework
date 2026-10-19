@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import unittest
 
-from hpl.errors import SourceError
-from hpl.forms import FormKind, compile_form, parse_form_doc
-from hpl.text import compress
+from errors import SourceError
+from forms import FormKind, compile_form, parse_form_doc
+from text import compress
 
 
 def compile_doc(doc: str, kind: FormKind = FormKind.LONG, name: str = 'f'):

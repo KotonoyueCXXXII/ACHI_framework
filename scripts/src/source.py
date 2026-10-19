@@ -13,8 +13,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Iterator, Mapping
 
-from .errors import SourceError
-from .paths import SourceRef
+from errors import SourceError
+from paths import SourceRef
 
 META_RE = re.compile(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$')
 META_KEYS = frozenset({'type', 'event', 'name'})

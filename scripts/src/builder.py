@@ -11,20 +11,20 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
-from .checks import CheckOptions, run_checks
-from .errors import SourceError
-from .forms import compile_form, parse_kind
-from .manifest import Manifest, Names, collect_names
-from .paths import Project
-from .registry import (
+from checks import CheckOptions, run_checks
+from errors import SourceError
+from forms import compile_form, parse_kind
+from manifest import Manifest, Names, collect_names
+from paths import Project
+from registry import (
     Registry,
     merge_registry,
     next_build_count,
     render_uninstall,
     write_uninstall,
 )
-from .source import SourceFile, event_name, form_name, init_name, function_name
-from .text import compress, escape_command, strip_comments
+from source import SourceFile, event_name, form_name, init_name, function_name
+from text import compress, escape_command, strip_comments
 
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from hpl.cli import parse_args, split_command
-from hpl.paths import Project
+from cli import parse_args, split_command
+from paths import Project
 
 
 class ArgumentTests(unittest.TestCase):

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .errors import Diagnostic, SourceError
-from .paths import EVENT_DIR, FORM_DIR, FUNCTION_DIR, INIT_DIR, Project
-from .source import (
+from errors import Diagnostic, SourceError
+from paths import EVENT_DIR, FORM_DIR, FUNCTION_DIR, INIT_DIR, Project
+from source import (
     SourceFile,
     event_name,
     form_name,

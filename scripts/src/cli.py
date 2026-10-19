@@ -6,10 +6,10 @@ import argparse
 import sys
 import unittest
 
-from .builder import BuildFailed, build
-from .checks import CheckOptions, CheckReport, check_project
-from .errors import Diagnostic, SourceError
-from .paths import Project
+from builder import BuildFailed, build
+from checks import CheckOptions, CheckReport, check_project
+from errors import Diagnostic, SourceError
+from paths import Project
 
 COMMANDS = ('build', 'check', 'test')
 

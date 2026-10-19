@@ -6,8 +6,8 @@ import json
 import unittest
 from pathlib import Path
 
-from hpl.builder import BuildFailed, build
-from hpl.checks import CheckOptions
+from builder import BuildFailed, build
+from checks import CheckOptions
 from tests.support import (
     copy_framework_sources,
     golden_build_info,

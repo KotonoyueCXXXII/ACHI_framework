@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import Diagnostic, SourceError
-from ..forms import compile_form, parse_kind
-from ..manifest import Manifest
-from ..source import form_name
-from ..text import strip_comments
+from errors import Diagnostic, SourceError
+from forms import compile_form, parse_kind
+from manifest import Manifest
+from source import form_name
+from text import strip_comments
 
 
 def check_form_docs(manifest: Manifest) -> list[Diagnostic]:

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Iterator
 
-from .errors import SourceError
+from errors import SourceError
 
 _QUOTES = ("'", '"')
 _RETURN_STMT_RE = re.compile(r'(?m)^[ \t]*return\b')

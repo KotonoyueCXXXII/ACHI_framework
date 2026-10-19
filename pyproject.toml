@@ -9,5 +9,6 @@ dependencies = []
 [tool.pyright]
 include = ["build.py", "scripts/src", "scripts/tests"]
 exclude = ["**/__pycache__", "scripts/tests/golden"]
+extraPaths = ["scripts/src"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"

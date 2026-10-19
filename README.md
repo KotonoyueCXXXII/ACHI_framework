@@ -48,7 +48,7 @@ HPL_framework/
 │   └── util/                ← 框架工具函数
 ├── 04_forms/                ← 表单，路径即表单名
 ├── scripts/                 ← Python 实现与测试
-│   ├── src/hpl/             ← 框架实现（src layout）
+│   ├── src/                 ← 框架实现（模块直接放在这里）
 │   └── tests/               ← unittest + 黄金产物
 ├── EVENTS/                  ← 服务端事件源文档
 ├── LANGUAGE/                ← HPL 语言与 API 参考
@@ -57,7 +57,7 @@ HPL_framework/
 └── README.md
 ```
 
-根目录只保留 `build.py` 与 HPL 源码；Python 实现集中在 `scripts/src/hpl/`，避免根目录膨胀。
+根目录只保留 `build.py` 与 HPL 源码；Python 实现集中在 `scripts/src/`，避免根目录膨胀。
 
 ## 源文件规则
 
@@ -186,7 +186,7 @@ uv run python build.py --no-check-types
 
 几条实现约定：
 
-- **接口目录来自文档**：`scripts/src/hpl/api.py` 直接解析 `LANGUAGE/04a–04c` 的签名表；签名表即穷举，未列出的接口视为不存在。文档更新后检查自动跟随。
+- **接口目录来自文档**：`scripts/src/api.py` 直接解析 `LANGUAGE/04a–04c` 的签名表；签名表即穷举，未列出的接口视为不存在。文档更新后检查自动跟随。
 - **类型检查是保守的**：`Any` / `Raw` / 结构别名 / 未知值一律放行，只报告两侧都具体且确定不兼容的情况，避免误伤运行期动态值。
 - **`{ref}` 索引语义**：模态表单按元素顺序（含分割线）；长表单只计按钮；信息表单为 `0` / `1` / `-1`；取消回调为 `0` / `1` / `2` / `-1`。
 - 诊断格式为 `文件(行,列): error: 消息`，可直接被 `.vscode/tasks.json` 的 problem matcher 解析。
@@ -223,15 +223,15 @@ uv run python build.py test
 
 | 模块 | 职责 |
 |---|---|
-| `hpl/paths.py` / `source.py` / `manifest.py` | 项目定位、文件头解析、一次读入全部源码 |
-| `hpl/text.py` | 字符串/注释扫描、遮蔽、指令层转义、压缩 |
-| `hpl/forms.py` | 表单 DSL：解析 → 校验 → 指令生成 |
-| `hpl/lang/` | HPL 词法/语法分析、AST、类型系统与推断 |
-| `hpl/api.py` / `events.py` | 从文档生成接口目录与事件目录 |
-| `hpl/checks/` | 七组静态检查与诊断汇总 |
-| `hpl/registry.py` / `builder.py` / `cli.py` | 注册清单、五步管线、命令行入口 |
+| `src/paths.py` / `source.py` / `manifest.py` | 项目定位、文件头解析、一次读入全部源码 |
+| `src/text.py` | 字符串/注释扫描、遮蔽、指令层转义、压缩 |
+| `src/forms.py` | 表单 DSL：解析 → 校验 → 指令生成 |
+| `src/lang/` | HPL 词法/语法分析、AST、类型系统与推断 |
+| `src/api.py` / `events.py` | 从文档生成接口目录与事件目录 |
+| `src/checks/` | 七组静态检查与诊断汇总 |
+| `src/registry.py` / `builder.py` / `cli.py` | 注册清单、五步管线、命令行入口 |
 
-构建与检查都只依赖标准库；唯一对外入口 `build.py` 负责注入 `scripts/src` 并按子命令分发，逻辑在 `scripts/src/hpl/`。
+构建与检查都只依赖标准库；唯一对外入口 `build.py` 负责注入 `scripts/src` 并按子命令分发，逻辑在 `scripts/src/`。
 
 `pyproject.toml` 内含 `[tool.pyright]` 配置：使用 Pylance / pyright 时按 Python 3.11 检查实现与入口脚本（不纳入构建运行依赖）。
 

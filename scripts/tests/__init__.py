@@ -1,4 +1,4 @@
-"""把 ``scripts/src`` 加入模块搜索路径，供测试导入 ``hpl`` 包。"""
+"""把 ``scripts/src`` 加入模块搜索路径，供测试直接导入框架模块。"""
 
 from __future__ import annotations
 

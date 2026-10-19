@@ -22,8 +22,8 @@ import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from .errors import SourceError
-from .text import (
+from errors import SourceError
+from text import (
     column_at,
     escape_command,
     has_return_statement,

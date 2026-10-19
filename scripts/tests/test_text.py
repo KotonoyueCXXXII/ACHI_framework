@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from hpl.errors import SourceError
-from hpl.text import (
+from errors import SourceError
+from text import (
     compress,
     escape_command,
     has_return_statement,

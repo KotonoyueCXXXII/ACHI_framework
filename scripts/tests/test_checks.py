@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from hpl.checks import CheckOptions, check_project
+from checks import CheckOptions, check_project
 from tests.support import (
     api_catalog,
     copy_framework_sources,

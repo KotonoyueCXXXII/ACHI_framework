@@ -62,7 +62,7 @@ class Project:
 
     @classmethod
     def default(cls) -> Project:
-        """框架自身仓库根目录（``scripts/src/hpl/`` 向上定位）。"""
+        """框架自身仓库根目录（``scripts/src/`` 向上定位）。"""
         return cls(_find_project_root(Path(__file__).resolve()))
 
     def join(self, *parts: str) -> Path:

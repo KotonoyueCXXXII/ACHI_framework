@@ -5,14 +5,14 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from hpl.checks.language import analyze_language
-from hpl.errors import SourceError
-from hpl.lang.ast import Assign, Binary, Call, If, Literal, Ref, Unary
-from hpl.lang.infer import infer_program
-from hpl.lang.parser import parse
-from hpl.lang.types import ANY
-from hpl.manifest import Manifest
-from hpl.paths import Project
+from checks.language import analyze_language
+from errors import SourceError
+from lang.ast import Assign, Binary, Call, If, Literal, Ref, Unary
+from lang.infer import infer_program
+from lang.parser import parse
+from lang.types import ANY
+from manifest import Manifest
+from paths import Project
 from tests.support import api_catalog, workspace_tempdir
 
 

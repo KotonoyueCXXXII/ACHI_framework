@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
-from ..errors import Diagnostic, SourceError
-from ..events import EventCatalog
-from ..manifest import Manifest
-from ..paths import FUNCTION_DIR, INIT_DIR
-from ..source import event_name, form_name, function_name, init_name
+from errors import Diagnostic, SourceError
+from events import EventCatalog
+from manifest import Manifest
+from paths import FUNCTION_DIR, INIT_DIR
+from source import event_name, form_name, function_name, init_name
 
 
 @dataclass(frozen=True, slots=True)

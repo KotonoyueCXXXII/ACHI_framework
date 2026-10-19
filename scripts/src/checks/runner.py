@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..api import ApiCatalog, default_catalog
-from ..errors import Diagnostic
-from ..events import EventCatalog, default_event_catalog
-from ..manifest import Manifest
-from ..paths import Project
+from api import ApiCatalog, default_catalog
+from errors import Diagnostic
+from events import EventCatalog, default_event_catalog
+from manifest import Manifest
+from paths import Project
 from .form_docs import check_form_docs
 from .language import analyze_language
 from .metadata import SourceIndex, collect_sources

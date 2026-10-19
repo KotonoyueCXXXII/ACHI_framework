@@ -8,10 +8,10 @@ import re
 import shutil
 from pathlib import Path
 
-from hpl.api import load_catalog
-from hpl.builder import BuildInfo
-from hpl.events import load_event_names
-from hpl.paths import Project
+from api import load_catalog
+from builder import BuildInfo
+from events import load_event_names
+from paths import Project
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).resolve().parent / 'golden'

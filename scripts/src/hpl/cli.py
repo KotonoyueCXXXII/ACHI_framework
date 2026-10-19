@@ -18,7 +18,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """解析构建参数：引用检查默认开启，可独立关闭。"""
     parser = argparse.ArgumentParser(
         prog='build.py',
-        description='HPL 构建：.hpl 源码 → install.mcfunction（内含静态检查）')
+        description='HPL 构建：.hpl 源码 → install.mcfunction（内含静态检查）',
+        epilog='子命令：check（只检查）、test（运行测试）；默认执行构建。')
     parser.add_argument(
         '--check-func-refs', action=argparse.BooleanOptionalAction, default=True,
         help='校验 function.call 的目标函数是否存在（默认开启；'

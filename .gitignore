@@ -10,3 +10,9 @@ hpl-mcp-*/
 
 # unittest 临时目录
 .test-tmp/
+
+# Python 静态检查缓存
+.pyright/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

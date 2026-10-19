@@ -59,8 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result = build(project, options=_options(args))
     except BuildFailed as failure:
-        events, functions, forms = failure.registry.counts()
-        _print_registry(project, (events, functions, forms))
+        _print_registry(project, failure.registry.counts())
         diagnostics = failure.diagnostics
         print(f'\n[FAIL] 静态检查发现 {len(diagnostics)} 个错误，构建中止：')
         for diagnostic in diagnostics:
@@ -71,10 +70,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f'\n[FAIL] {exc}\n')
         return 1
 
-    events, functions, forms = result.registry.counts()
-    _print_registry(project, (events, functions, forms))
+    _print_registry(project, result.registry.counts())
     print(f'\nBuilt: {project.install_path}')
-    print(f'Size: {len(result.install)} chars, {len(result.install.splitlines())} lines')
+    print(f'Size: {len(result.install)} chars, '
+          f'{len(result.install.splitlines())} lines')
     return 0
 
 

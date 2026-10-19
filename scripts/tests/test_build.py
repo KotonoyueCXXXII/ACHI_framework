@@ -6,7 +6,7 @@ import json
 import unittest
 from pathlib import Path
 
-from hpl.builder import build
+from hpl.builder import BuildFailed, build
 from hpl.checks import CheckOptions
 from tests.support import (
     copy_framework_sources,
@@ -61,6 +61,24 @@ class GoldenBuildTests(unittest.TestCase):
     def test_explicit_info_does_not_touch_counter(self):
         build(self.project, info=golden_build_info(), options=NO_LANGUAGE_CHECKS)
         self.assertFalse(self.project.counter_path.exists())
+
+    def test_failed_checks_stop_before_install(self):
+        bad = self.destination / '03_functions' / 'bad.hpl'
+        bad.write_text(
+            '/*\nArgs:\n  无。\n*/\nx = 1 + \'a\'\nreturn True\n',
+            encoding='utf-8')
+        with self.assertRaises(BuildFailed) as caught:
+            build(
+                self.project,
+                info=golden_build_info(),
+                options=CheckOptions(
+                    func_refs=False, form_refs=False, syntax=False,
+                    api=False, types=True),
+            )
+        self.assertTrue(any('两侧必须同为 str' in str(d)
+                            for d in caught.exception.diagnostics))
+        self.assertTrue(self.project.uninstall_path.exists())
+        self.assertFalse(self.project.install_path.exists())
 
 
 if __name__ == '__main__':

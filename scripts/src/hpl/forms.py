@@ -400,8 +400,8 @@ def _build_dispatch_chain(
         blocks = element.props.get('onselect')
         if not blocks:
             return
-        for block in blocks:
-            code = code_block(block, path)
+        codes = [code_block(block, path) for block in blocks]
+        for block, code in zip(blocks, codes):
             if has_return_statement(code):
                 raise SourceError(
                     path,
@@ -409,8 +409,8 @@ def _build_dispatch_chain(
                     '它位于自动生成的按钮分发链中，会跳过全局 OnSubmit',
                     block.line,
                 )
-        code = '\n'.join(code_block(block, path) for block in blocks)
-        _append_dispatch_chain(chain, 'if' if not chain else 'elif', index, code)
+        _append_dispatch_chain(
+            chain, 'if' if not chain else 'elif', index, '\n'.join(codes))
 
     if kind is FormKind.POPUP:
         by_type = {element.type: element for element in document.elements}
@@ -530,10 +530,3 @@ def compile_form(
 
     lines.append(f'customform save {quoted}')
     return tuple(lines)
-
-
-def validate_document(
-    name: str, kind: FormKind, doc_text: str, path: str,
-) -> None:
-    """只校验、不生成指令（检查器使用）。"""
-    compile_form(name, kind, doc_text, path)

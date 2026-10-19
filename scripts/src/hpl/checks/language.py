@@ -15,6 +15,7 @@ from typing import Mapping
 from ..api import ApiCatalog, default_catalog
 from ..errors import Diagnostic, SourceError
 from ..forms import CodeBlock, parse_form_doc, parse_kind
+from ..lang.ast import Program
 from ..lang.infer import (
     CATEGORY_API,
     CATEGORY_SYNTAX,
@@ -49,7 +50,6 @@ DEFAULT_PROPERTY_TYPES: Mapping[str, Type] = {
     'input': STR, 'toggle': BOOL, 'dropdown': INT,
     'slider': FLOAT, 'stepslider': INT,
 }
-POPUP_TEXT_PROPERTIES = frozenset({'text'})
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,7 +143,7 @@ def _analyze_form(
     if not kind_value:
         return
     try:
-        kind = parse_kind(kind_value, source.display)
+        parse_kind(kind_value, source.display)
         document_text = strip_comments(source.text, source.display).strip()
         document = parse_form_doc(document_text, source.display)
     except SourceError:

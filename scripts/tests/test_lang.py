@@ -146,6 +146,23 @@ class InferTests(unittest.TestCase):
         self.assertTrue(any('必须是 int' in m
                             for m in self.messages('for i, 1.5: | return True | rof')))
 
+    def test_branch_that_returns_does_not_join(self):
+        source = (
+            'if c: | x = 1 | elif d: | x = 2 | else: | return True | fi\n'
+            'return x\n'
+        )
+        messages = self.messages(source)
+        self.assertFalse(any("'x'" in m for m in messages), messages)
+
+    def test_branch_without_else_still_joins(self):
+        source = 'if c: | x = 1 | fi\nreturn x\n'
+        messages = self.messages(source)
+        self.assertTrue(any("'x'" in m for m in messages), messages)
+
+    def test_int_is_accepted_for_float_parameter(self):
+        messages = self.messages('x = {func, math.pow(2, 3)}')
+        self.assertFalse(any('math.pow' in m for m in messages), messages)
+
     def test_maps_new_requires_ordered_argument(self):
         messages = self.messages('m = {func, maps.new()}')
         self.assertTrue(any('ordered 参数必须显式传入' in m for m in messages))

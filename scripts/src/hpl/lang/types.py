@@ -148,6 +148,10 @@ def compatible(expected: Type, actual: Type) -> bool:
         return True
     if expected.name == 'Raw':
         return actual.name in BASE_NAMES
+    if expected.name == 'float' and actual.name == 'int':
+        return True  # Python 语义：int 可安全用于 float 位置
+    if expected.name == 'int' and actual.name == 'Ptr':
+        return True  # 句柄本质是 int（02 §2）
     if expected.name != actual.name:
         return False
     if not expected.args or not actual.args:

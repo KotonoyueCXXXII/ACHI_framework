@@ -165,7 +165,7 @@ class Inferencer:
 
     def visit_if(self, statement: If) -> None:
         before = dict(self.env)
-        branch_envs: list[dict[str, Type]] = []
+        live_envs: list[dict[str, Type]] = []
         has_else = False
         for branch in statement.branches:
             self.env = dict(before)
@@ -174,10 +174,11 @@ class Inferencer:
             else:
                 has_else = True
             self.visit_all(branch.body)
-            branch_envs.append(dict(self.env))
+            if not _block_terminates(branch.body):
+                live_envs.append(dict(self.env))
         if not has_else:
-            branch_envs.append(dict(before))
-        self.env = _join(before, branch_envs)
+            live_envs.append(dict(before))
+        self.env = _join(before, live_envs) if live_envs else dict(before)
 
     def visit_for(self, statement: For) -> None:
         count_type = self.infer(statement.count)
@@ -417,6 +418,21 @@ def _join(
         elif name in before:
             result[name] = UNKNOWN
     return result
+
+
+def _block_terminates(statements: tuple[Stmt, ...]) -> bool:
+    """块是否在所有路径上终止（return / continue / break）。"""
+    for statement in statements:
+        if isinstance(statement, (Return, Continue, Break)):
+            return True
+        if isinstance(statement, If):
+            has_else = any(
+                branch.condition is None for branch in statement.branches)
+            if has_else and all(
+                    _block_terminates(branch.body)
+                    for branch in statement.branches):
+                return True
+    return False
 
 
 def infer_program(

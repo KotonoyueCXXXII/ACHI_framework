@@ -160,12 +160,14 @@ def _iter_rows(path: Path) -> Iterable[tuple[int, str, str, str]]:
             yield lineno, module or '', cells[0], cells[-1]
 
 
-def load_catalog(language_dir: Path) -> ApiCatalog:
+def load_catalog(
+    language_dir: Path, doc_files: Iterable[str] = DOC_FILES,
+) -> ApiCatalog:
     functions: dict[str, Signature] = {}
     modules: set[str] = set()
     skipped: list[str] = []
 
-    for filename in DOC_FILES:
+    for filename in doc_files:
         path = language_dir / filename
         if not path.exists():
             continue

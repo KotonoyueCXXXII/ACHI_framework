@@ -67,6 +67,11 @@ class TypeTests(unittest.TestCase):
         self.assertTrue(definitely_incompatible(INT, STR))
         self.assertFalse(compatible(INT, FLOAT))
 
+    def test_numeric_and_handle_widening(self):
+        self.assertTrue(compatible(FLOAT, INT))
+        self.assertTrue(compatible(INT, parse_type('Ptr[Map]')))
+        self.assertFalse(compatible(parse_type('Ptr[Map]'), INT))
+
     def test_any_absorbs_everything(self):
         self.assertTrue(compatible(ANY, INT))
         self.assertTrue(compatible(INT, ANY))

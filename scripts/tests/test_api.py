@@ -1,0 +1,76 @@
+"""API 目录与类型表达式解析。"""
+
+from __future__ import annotations
+
+import unittest
+
+from hpl.api import load_catalog
+from hpl.lang.types import (
+    ANY,
+    FLOAT,
+    INT,
+    STR,
+    compatible,
+    definitely_incompatible,
+    parse_type,
+)
+from tests.support import ROOT
+
+
+class CatalogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = load_catalog(ROOT / 'LANGUAGE')
+
+    def test_documents_are_fully_parseable(self):
+        self.assertGreater(len(self.catalog.functions), 700)
+        self.assertEqual(self.catalog.skipped, ())
+
+    def test_alias_call_is_registered(self):
+        signature = self.catalog.lookup(None, 'gofn')
+        self.assertIsNotNone(signature)
+        self.assertTrue(signature.variadic)
+        self.assertEqual(signature.returns.name, 'bool')
+
+    def test_optional_and_variadic_params(self):
+        signature = self.catalog.lookup('maps', 'new')
+        self.assertEqual(signature.required_count, 0)
+        self.assertTrue(signature.variadic)
+
+    def test_unknown_function(self):
+        self.assertIsNone(self.catalog.lookup('maps', 'does_not_exist'))
+
+
+class TypeTests(unittest.TestCase):
+    def test_parse_container(self):
+        value = parse_type('Ptr[Map[str, Any]]')
+        self.assertEqual(str(value), 'Ptr[Map[str, Any]]')
+
+    def test_parse_union(self):
+        value = parse_type('int / float')
+        self.assertEqual(value.name, 'union')
+        self.assertTrue(compatible(value, INT))
+        self.assertTrue(compatible(value, FLOAT))
+
+    def test_parse_nested_tuple(self):
+        value = parse_type('Ptr[Slice[Tuple[int, str]]]')
+        self.assertEqual(str(value), 'Ptr[Slice[Tuple[int, str]]]')
+
+    def test_alias_is_permissive(self):
+        alias = parse_type('Ptr[Pos]')
+        self.assertFalse(definitely_incompatible(alias, parse_type('Ptr[Tuple[int, int]]')))
+
+    def test_raw_accepts_base_types(self):
+        self.assertTrue(compatible(parse_type('Raw'), STR))
+
+    def test_base_types_are_strict(self):
+        self.assertTrue(definitely_incompatible(INT, STR))
+        self.assertFalse(compatible(INT, FLOAT))
+
+    def test_any_absorbs_everything(self):
+        self.assertTrue(compatible(ANY, INT))
+        self.assertTrue(compatible(INT, ANY))
+
+
+if __name__ == '__main__':
+    unittest.main()

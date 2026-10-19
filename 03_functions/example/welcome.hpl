@@ -1,0 +1,54 @@
+/*
+示例函数（完整版）：发放一次欢迎礼包，并累计发放次数。
+
+演示要点：
+  - 前置分支：异常 / 已领取路径先处理并 return，主线平铺在最后
+  - 世界级 ExtraData 单根树：players 子表记已领取，welcomeCount 记总次数
+  - 最后统一 SaveExtraData 落盘
+
+Args:
+  无（由 root 表单的按钮调用）。
+Returns:
+  bool  总是返回 True。
+*/
+
+playerId = {func, command.get_executor()}
+worldId = {func, object.deref({func, world.GetLevelId()})}
+
+// 前置：数据根缺失时重建（异常路径要有处理，不能静默退出）
+rootPtr = {func, entity.GetExtraData(worldId, 'hpl_storage')}
+if {func, object.is_none(rootPtr)}:
+  _ = {func, function.call('init/main')}
+  rootPtr = {func, entity.GetExtraData(worldId, 'hpl_storage')}
+fi
+
+// 前置：players 子表缺失则创建
+if not {func, maps.ptr_exist(rootPtr, {func, object.ref('players')})}:
+  _ = {func, maps.ptr_set(rootPtr, {func, object.ref('players')}, {func, maps.new(False)})}
+fi
+players = {func, maps.ptr_get(rootPtr, {func, object.ref('players')})}
+
+// 前置：已领取 → 提示后返回
+if {func, maps.ptr_exist(players, {func, object.ref(playerId)})}:
+  _ = {func, world.SetCommand('tellraw @s {"rawtext":[{"text":"§7你已经领取过欢迎礼包了"}]}', playerId)}
+  return True
+fi
+
+// 主线：发放礼包
+_ = {func, world.SetCommand('give @s bread 8', playerId)}
+_ = {func, world.SetCommand('give @s torch 16', playerId)}
+
+// 记账：标记已领取、总次数 +1
+_ = {func, maps.set(players, playerId, True)}
+if not {func, maps.exist(rootPtr, 'welcomeCount')}:
+  _ = {func, maps.set(rootPtr, 'welcomeCount', 0)}
+fi
+_ = {func, maps.set(rootPtr, 'welcomeCount', {func, maps.get(rootPtr, 'welcomeCount')} + 1)}
+
+// 世界级数据统一落盘
+_ = {func, entity.SaveExtraData(worldId)}
+
+_ = {func, world.SetCommand('tellraw @s {"rawtext":[{"text":"§a欢迎礼包已发放：面包 x8、火把 x16"}]}', playerId)}
+
+return True
+

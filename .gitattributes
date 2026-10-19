@@ -1,0 +1,3 @@
+# 统一文本换行：源码与文档使用 LF；生成的 mcfunction 使用 CRLF
+* text=auto eol=lf
+*.mcfunction text eol=crlf

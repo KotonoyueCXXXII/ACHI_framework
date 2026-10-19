@@ -1,0 +1,47 @@
+/*
+最小示例表单：按钮 → 函数 → 反馈。
+
+Type:
+  long
+*/
+
+Title:
+  return '§6HPL 框架示例'
+
+Content:
+  return '§7按钮 → 函数 → 反馈：最小可跑闭环。'
+
+Button:
+  Text:
+    return '§a打个招呼'
+  OnSelect:
+    _ = {func, function.call('example/hello')}
+
+Button:
+  Text:
+    return '§e领取欢迎礼包'
+  OnSelect:
+    _ = {func, function.call('example/welcome')}
+
+Button:
+  Text:
+    return '§d模态表单演示'
+  OnSelect:
+    _ = {command, 'customform show @s ~ ~ ~ @s "modal"'}
+
+Button:
+  Text:
+    return '§7关闭'
+
+OnSubmit:
+  return True
+
+OnError:
+  _ = {func, function.call('util/showError', error)}
+
+OnCancel:
+  reason = {ref, int, -1}
+  if reason == 1:
+    _ = {func, gocmd(5, 'customform show @s ~ ~ ~ @s "root"')}
+  fi
+  return True

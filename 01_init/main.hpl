@@ -1,0 +1,31 @@
+/*
+框架初始化：建立世界级数据根 hpl_storage。
+
+由 build.py 生成的 customfunction call 在导入时调用一次，
+执行上下文由该指令提供（executor = 最近的玩家）。
+
+Args:
+  无。
+Returns:
+  bool  总是返回 True。
+*/
+
+worldId = {func, object.deref({func, world.GetLevelId()})}
+rootPtr = {func, entity.GetExtraData(worldId, 'hpl_storage')}
+
+if {func, object.is_none(rootPtr)}:
+  // 首次安装：新建单根树并落盘
+  root = {func, maps.new(False)}
+  _ = {func, maps.set(root, 'version', 1)}
+  _ = {func, entity.SetExtraData(worldId, 'hpl_storage', root, True, True)}
+else:
+  // 已存在：活引用修改，最后一次 SaveExtraData 统一落盘
+  root = rootPtr
+  _ = {func, maps.set(root, 'version', 1)}
+  _ = {func, entity.SaveExtraData(worldId)}
+fi
+
+// 导入提示 + 打开示例表单（空服时命令无处执行，属预期行为）
+_ = {command, 'tellraw @a {"rawtext":[{"text":"§a[HPL] 框架已安装，示例表单将在稍后打开"}]}'}
+_ = {func, gocmd(5, 'customform show @s ~ ~ ~ @s "root"')}
+return True

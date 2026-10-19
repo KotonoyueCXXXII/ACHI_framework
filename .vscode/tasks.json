@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "HPL: 构建 install.mcfunction",
+            "type": "shell",
+            "command": "uv run python build.py",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": {
+                "owner": "hpl-check",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^\\s*(.+?)\\((\\d+),(\\d+)\\):\\s+(error|warning):\\s+(.+)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                }
+            }
+        },
+        {
+            "label": "HPL: 静态检查",
+            "type": "shell",
+            "command": "uv run python scripts/check.py",
+            "problemMatcher": {
+                "owner": "hpl-check",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^\\s*(.+?)\\((\\d+),(\\d+)\\):\\s+(error|warning):\\s+(.+)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                }
+            }
+        },
+        {
+            "label": "HPL: 运行测试",
+            "type": "shell",
+            "command": "uv run python scripts/test.py",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": []
+        }
+    ]
+}

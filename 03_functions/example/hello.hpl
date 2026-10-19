@@ -1,0 +1,18 @@
+/*
+示例函数（最小版）：向调用者发消息，并重新打开示例表单。
+
+Args:
+  无。
+Returns:
+  bool  总是返回 True。
+*/
+
+playerId = {func, command.get_executor()}
+name = {func, object.deref({func, entity.GetName(playerId)})}
+
+cmd = 'tellraw @s {"rawtext":[{"text":"§a[HPL] Hello, ' + name + '!"}]}'
+_ = {func, world.SetCommand(cmd, playerId)}
+
+_ = {func, world.SetCommand('customform show @s ~ ~ ~ @s "root"', playerId)}
+return True
+

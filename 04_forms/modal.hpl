@@ -1,0 +1,108 @@
+/*
+示例模态表单：每个元素自带 OnSubmit:（可写多行），最后由全局 OnSubmit: 收尾。
+
+分工：
+  - 元素段：读自己的值 + 校验 / 归一化，把结果留在变量里（多行代码都写在这里）
+  - 全局 OnSubmit:：只负责组装与发送
+
+ref 写完整语句 {ref, <type>, <索引>}，索引 = 元素段顺序（含 Divider）：
+Input 0 · Dropdown 1 · Toggle 2 · Slider 3 · Divider 4
+插入 / 删除元素时要同步改索引；类型必须与元素匹配（Input→str / Toggle→bool /
+Dropdown→int / Slider→float），解析器会校验索引与类型。
+
+Type:
+  modal
+*/
+
+Title:
+  return '§6模态表单示例'
+
+Input:
+  Text:
+    return '留言'
+  Placeholder:
+    return '请输入内容'
+  Tooltip:
+    return '提交后按下面的范围广播'
+  OnSubmit:
+    // 取值 → 去空白 → 空内容兜底
+    msg = {ref, str, 0}
+    msg = {func, strings.strip(msg)}
+    if msg == '':
+      msg = '（空消息）'
+    fi
+    if {func, strings.length(msg)} > 60:
+      msg = {func, strings.sub(msg, 0, 60)} + '…'
+    fi
+
+Dropdown:
+  Text:
+    return '广播范围'
+  Option:
+    return '所有人'
+  Option:
+    return '仅自己'
+  Default:
+    return 0
+  OnSubmit:
+    // 取值 → 映射成目标选择器
+    scope = {ref, int, 1}
+    target = '@a'
+    if scope == 1:
+      target = '@s'
+    fi
+
+Toggle:
+  Text:
+    return '带 §b[HPL] §r前缀'
+  Default:
+    return True
+  OnSubmit:
+    // 取值 → 映射成前缀文本
+    withPrefix = {ref, bool, 2}
+    head = '§7'
+    if withPrefix:
+      head = '§b[HPL] §r'
+    fi
+
+Slider:
+  Text:
+    return '重复次数'
+  Min:
+    return 1.0
+  Max:
+    return 5.0
+  Step:
+    return 1.0
+  Default:
+    return 1.0
+  OnSubmit:
+    // 取值 → 夹到合法区间 → 转 int（循环次数必须是 int）
+    times = {ref, float, 3}
+    if times < 1.0:
+      times = 1.0
+    fi
+    if times > 5.0:
+      times = 5.0
+    fi
+    count = int(times)
+
+Divider:
+
+OnSubmit:
+  // 收尾：各元素已把自己的值取进变量并校验过，这里只组装与发送
+  playerId = {func, command.get_executor()}
+  name = {func, object.deref({func, entity.GetName(playerId)})}
+
+  text = head + '§f' + name + '§7: §f' + msg
+  jsonText = {func, json.fast_dumps(text)}
+  cmd = 'tellraw ' + target + ' {"rawtext":[{"text":' + jsonText + '}]}'
+
+  for i, count:
+    _ = {command, cmd}
+  rof
+  return True
+
+OnError:
+  _ = {func, function.call('util/showError', error)}
+

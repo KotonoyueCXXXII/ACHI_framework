@@ -1,0 +1,61 @@
+/*
+自驱工具：等玩家可执行指令后再逐条执行命令列表。
+
+进服事件里玩家实体未就绪（无法执行指令、无法被选择器选中），
+启动本函数收集不定数量的指令字符串，每 5 tick 轮询一次可选中性，
+就绪后逐条执行；超过 45 秒（180 次轮询）放弃并广播超时。
+
+启动：function.call('util/whenExecutable', True, playerId, 'say 欢迎', 'give @s diamond 1')
+自调度：gofn(5, 'util/whenExecutable', False, ctx)
+
+Args:
+  args[0] — bool   True = 启动新任务；False = 自调度续跑
+  args[1] — str    启动时为 playerId；续跑时为 ctx 句柄
+  args[2:] — str   启动时收集的命令列表
+Returns:
+  bool  总是返回 True
+*/
+
+if {func, tuple.get(args, 0)}:
+  ctx = {func, maps.new(False)}
+  _ = {func, maps.set(ctx, 'playerId', {func, tuple.get(args, 1)})}
+
+  cmdList = {func, slices.new()}
+  cmdCount = {func, tuple.length(args)}
+  if cmdCount > 2:
+    for i, cmdCount - 2:
+      _ = {func, slices.append(cmdList, {func, tuple.get(args, i + 2)})}
+    rof
+  fi
+  _ = {func, maps.ptr_set(ctx, {func, object.ref('cmds')}, cmdList)}
+  _ = {func, maps.set(ctx, 'retryLeft', 180)}
+  _ = {func, object.pin(ctx)}
+else:
+  ctx = {func, tuple.get(args, 1)}
+fi
+
+playerId = {func, maps.get(ctx, 'playerId')}
+retryLeft = {func, maps.get(ctx, 'retryLeft')}
+
+// 超时：放弃并广播
+if retryLeft <= 0:
+  _ = {func, command.fast_set('@p', True)}
+  _ = {command, 'tellraw @a {"rawtext":[{"text":"§4[whenExecutable] 等待玩家可执行指令超时 45 秒"}]}'}
+  _ = {func, object.finalise(ctx)}
+  return True
+fi
+
+// 轮询：能被 @a 选中即视为就绪
+targets = {func, entity.GetEntitiesBySelector(playerId, '@a')}
+if {func, slices.in(targets, playerId)}:
+  cmdList = {func, maps.ptr_get(ctx, {func, object.ref('cmds')})}
+  for i, {func, slices.length(cmdList)}:
+    cmd = {func, slices.get(cmdList, i)}
+    _ = {func, world.SetCommand(cmd, playerId)}
+  rof
+  _ = {func, object.finalise(ctx)}
+  return True
+fi
+
+_ = {func, maps.set(ctx, 'retryLeft', retryLeft - 1)}
+return {func, gofn(5, 'util/whenExecutable', False, ctx)}

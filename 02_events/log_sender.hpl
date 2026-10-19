@@ -1,0 +1,48 @@
+/*
+周期任务：每 5 tick 从日志队列取一条广播出去。
+
+Event:
+  OnSimTickServerEvent
+
+空服时不取队列——消息留在队列里等有人在线。
+
+间隔取 5 tick（20 TPS 下约 4 条/秒）：实测 4 tick 仍可能贴近网易聊天限流边界，5 tick 留出余量。
+
+Args:
+  args — map 句柄（SimTick 事件为空字典，不使用）。
+Returns:
+  bool  总是返回 True。
+*/
+
+worldId = {func, object.deref({func, world.GetLevelId()})}
+countPtr = {func, entity.GetExtraData(worldId, 'tick_count')}
+if {func, object.is_none(countPtr)}:
+  return True
+fi
+count = {func, object.deref(countPtr)}
+
+if {func, math.mod(count, 5)} != 0:
+  return True
+fi
+
+players = {func, world.GetPlayerList()}
+if {func, slices.length(players)} == 0:
+  return True
+fi
+
+queuePtr = {func, entity.GetExtraData(worldId, 'hpl_log_queue')}
+if {func, object.is_none(queuePtr)}:
+  return True
+fi
+if {func, slices.length(queuePtr)} == 0:
+  return True
+fi
+
+// 出队：reverse → pop → reverse（原地三步，不重建切片）
+_ = {func, slices.reverse(queuePtr)}
+log = {func, slices.pop(queuePtr)}
+_ = {func, slices.reverse(queuePtr)}
+
+cmd = 'tellraw @a {"rawtext":[{"text":' + {func, json.fast_dumps(log)} + '}]}'
+_ = {func, world.SetCommand(cmd, {func, slices.get(players, 0)})}
+return True

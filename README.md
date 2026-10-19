@@ -235,6 +235,8 @@ uv run python scripts/test.py
 
 构建与检查都只依赖标准库；所有对外入口（`build.py`、`scripts/check.py`、`scripts/test.py`）都只做路径注入，逻辑在 `scripts/src/hpl/`。
 
+`pyproject.toml` 内含 `[tool.pyright]` 配置：使用 Pylance / pyright 时按 Python 3.11 检查实现与入口脚本（不纳入构建运行依赖）。
+
 ## 文档入口
 
 | 需要… | 看这里 |

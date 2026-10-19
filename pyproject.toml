@@ -5,3 +5,9 @@ description = "HPL 桌面开发框架：在 IDE 中编写 .hpl 源码，构建�
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+
+[tool.pyright]
+include = ["build.py", "scripts/src", "scripts/tests", "scripts/check.py", "scripts/test.py"]
+exclude = ["**/__pycache__", "scripts/tests/golden"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"

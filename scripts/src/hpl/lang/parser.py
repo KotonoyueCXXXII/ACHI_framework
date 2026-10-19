@@ -44,7 +44,6 @@ RESERVED = frozenset({
     'and', 'or', 'not', 'in', 'True', 'False',
     'func', 'command', 'selector', 'score', 'ref',
 })
-KEYWORDS = RESERVED
 COMPARISONS = frozenset({'<', '>', '<=', '>=', '==', '!='})
 _STATEMENT_END = frozenset({'if', 'elif', 'else', 'fi', 'for', 'rof'})
 
@@ -415,7 +414,7 @@ class Parser:
                 return Literal(token.offset, 'bool', token.value == 'True')
             if self.peek(1).kind == TokenKind.OP and self.peek(1).value == '(':
                 return self.parse_conversion()
-            if token.value in KEYWORDS:
+            if token.value in RESERVED:
                 self.fail(f'表达式位置不能使用关键字 {token.value}')
             self.advance()
             return Identifier(token.offset, token.value)

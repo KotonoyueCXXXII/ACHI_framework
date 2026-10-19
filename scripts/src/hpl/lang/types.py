@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterator
 
 BASE_NAMES = frozenset({'int', 'bool', 'float', 'str'})
 CONTAINER_NAMES = frozenset({'Ptr', 'Slice', 'Map', 'Tuple', 'Set', 'union'})
@@ -173,9 +172,3 @@ def is_concrete(value: Type) -> bool:
 def definitely_incompatible(expected: Type, actual: Type) -> bool:
     return (not compatible(expected, actual)
             and is_concrete(expected) and is_concrete(actual))
-
-
-def iter_types(value: Type) -> Iterator[Type]:
-    yield value
-    for arg in value.args:
-        yield from iter_types(arg)

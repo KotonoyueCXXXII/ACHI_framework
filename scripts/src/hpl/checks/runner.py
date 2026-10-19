@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..api import default_catalog
+from ..api import ApiCatalog, default_catalog
 from ..errors import Diagnostic
-from ..events import default_event_catalog
+from ..events import EventCatalog, default_event_catalog
 from ..manifest import Manifest
 from ..paths import Project
 from .form_docs import check_form_docs
@@ -49,8 +49,8 @@ def check_project(
     project: Project,
     options: CheckOptions,
     *,
-    api_catalog=None,
-    event_catalog=None,
+    api_catalog: ApiCatalog | None = None,
+    event_catalog: EventCatalog | None = None,
 ) -> CheckReport:
     """只读检查：解析失败的文件跳过，错误一并返回。"""
     manifest, parse_errors = Manifest.load_tolerant(project)
@@ -65,8 +65,8 @@ def build_report(
     options: CheckOptions,
     parse_errors: list[Diagnostic] | None = None,
     *,
-    api_catalog=None,
-    event_catalog=None,
+    api_catalog: ApiCatalog | None = None,
+    event_catalog: EventCatalog | None = None,
 ) -> CheckReport:
     events = event_catalog or default_event_catalog(str(manifest.project.root))
     index, metadata_errors = collect_sources(manifest, events)
@@ -103,8 +103,8 @@ def run_checks(
     manifest: Manifest,
     options: CheckOptions | None = None,
     *,
-    api_catalog=None,
-    event_catalog=None,
+    api_catalog: ApiCatalog | None = None,
+    event_catalog: EventCatalog | None = None,
 ) -> list[Diagnostic]:
     """构建入口使用的扁平诊断列表。"""
     return build_report(

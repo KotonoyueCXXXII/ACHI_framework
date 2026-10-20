@@ -14,9 +14,9 @@ from typing import Callable
 from checks import CheckOptions, run_checks
 from errors import SourceError
 from forms import compile_form, parse_kind
-from manifest import Manifest, Names, collect_names
+from .manifest import Manifest, Names, collect_names
 from paths import Project
-from registry import (
+from .registry import (
     Registry,
     merge_registry,
     next_build_count,

@@ -3,7 +3,7 @@
 在桌面 IDE 里写 HPL，构建成单个 `install.mcfunction` 导入 Minecraft 服务器。
 
 ```text
-.hpl 源码  →  build.py  →  install.mcfunction  →  游戏内导入
+.hpl 源码  →  hpl build  →  install.mcfunction  →  游戏内导入
 ```
 
 HPL 仍然是网易 Minecraft 的 form_script 脚本；本框架不新增运行时能力，只改变**编写、注册和发布方式**。
@@ -14,7 +14,7 @@ HPL 仍然是网易 Minecraft 的 form_script 脚本；本框架不新增运行�
 |---|---|---|
 | 源码 | 一整段代码塞进一条指令参数 | 一个功能一个 `.hpl` 文件 |
 | 注册 | 手写 `customfunction add` / `systemevent listen` / `customform` 流水线 | 按目录结构和文件头自动生成 |
-| 转义与压缩 | 手动处理指令层转义、换行和压缩 | `build.py` 自动处理 |
+| 转义与压缩 | 手动处理指令层转义、换行和压缩 | `hpl build` 自动处理 |
 | 检查 | 导入游戏后才发现函数名、表单名写错 | 构建前检查引用、命名、接口、类型和元数据 |
 | 发布 | 分条粘贴或导入多条指令 | 一个 `install.mcfunction` |
 | 卸载 | 手动 remove / destroy | 一个 `uninstall.mcfunction` |
@@ -24,14 +24,19 @@ HPL 仍然是网易 Minecraft 的 form_script 脚本；本框架不新增运行�
 需要 Python ≥ 3.11 和 `uv`。
 
 ```bash
+cd scripts
 uv sync
+cd ..
+
 # 在 01_init / 02_events / 03_functions / 04_forms 下写 .hpl
-uv run python build.py
+uv run --directory scripts hpl build
 # 上传 install.mcfunction 到服务器执行
 
-uv run python build.py check   # 只检查，不构建
-uv run python build.py test    # 运行框架自身的单元测试
+uv run --directory scripts hpl check   # 只检查，不构建
+uv run --directory scripts hpl test    # 运行框架自身的单元测试
 ```
+
+也可以进入 `scripts/` 后直接 `uv run hpl build` / `uv run hpl check` / `uv run hpl test`。
 
 VSCode 已配置 `Ctrl+Shift+B` 构建任务；诊断会带 `文件(行,列)`。
 
@@ -39,16 +44,25 @@ VSCode 已配置 `Ctrl+Shift+B` 构建任务；诊断会带 `文件(行,列)`。
 
 ```text
 HPL_framework/
-├── build.py                 ← 唯一入口（构建 / check / test）
-├── pyproject.toml
 ├── 01_init/                 ← 初始化，导入时自动调用一次
 ├── 02_events/               ← 系统事件监听，一个文件一个侦听器
 ├── 03_functions/            ← 自定义函数，路径即函数名
 │   ├── example/             ← 示例
 │   └── util/                ← 框架工具函数
 ├── 04_forms/                ← 表单，路径即表单名
-├── scripts/                 ← Python 实现与测试
-│   ├── src/                 ← 框架实现（模块直接放在这里）
+├── scripts/                 ← Python 工程（pyproject / venv / 实现 / 测试）
+│   ├── pyproject.toml
+│   ├── uv.lock
+│   ├── .venv/
+│   ├── .build_count         ← 编译次序（构建状态）
+│   ├── .build_registry.json ← 历史注册清单（构建状态）
+│   ├── cli/                 ← 命令行入口（console script: hpl）
+│   ├── build/               ← 构建管线、清单、注册表
+│   ├── forms/               ← 表单 DSL
+│   ├── checks/              ← 七组静态检查
+│   ├── lang/                ← HPL 词法 / 语法 / 类型
+│   ├── api.py / events.py   ← 文档目录
+│   ├── paths.py / source.py / text.py / errors.py
 │   └── tests/               ← unittest + 黄金产物
 ├── EVENTS/                  ← 服务端事件源文档
 ├── LANGUAGE/                ← HPL 语言与 API 参考
@@ -57,7 +71,7 @@ HPL_framework/
 └── README.md
 ```
 
-根目录只保留 `build.py` 与 HPL 源码；Python 实现集中在 `scripts/src/`，避免根目录膨胀。
+根目录只保留 HPL 源码、文档与构建产物；Python 工程、虚拟环境和构建状态全部收在 `scripts/`。
 
 ## 源文件规则
 
@@ -153,22 +167,22 @@ OnError:
 ## 构建
 
 ```bash
-uv run python build.py          # 构建并检查
-uv run python build.py check    # 只检查
+uv run --directory scripts hpl build          # 构建并检查
+uv run --directory scripts hpl check          # 只检查
 
-uv run python build.py --no-check-func-refs
-uv run python build.py --no-check-form-refs
-uv run python build.py --no-check-syntax
-uv run python build.py --no-check-api
-uv run python build.py --no-check-types
+uv run --directory scripts hpl build --no-check-func-refs
+uv run --directory scripts hpl build --no-check-form-refs
+uv run --directory scripts hpl build --no-check-syntax
+uv run --directory scripts hpl build --no-check-api
+uv run --directory scripts hpl build --no-check-types
 ```
 
 产物：
 
 - `install.mcfunction`：注册全部函数、事件和表单
-- `uninstall.mcfunction`：按 `.build_registry.json` 清理历史注册项
+- `uninstall.mcfunction`：按 `scripts/.build_registry.json` 清理历史注册项
 
-构建顺序固定为 init → 事件 → 函数 → 表单 → init 调用。生成产物与重构前保持**逐字节一致**（由黄金测试锁定）。
+构建顺序固定为 init → 事件 → 函数 → 表单 → init 调用。`install.mcfunction` 与重构前保持**逐字节一致**；`uninstall.mcfunction` 仅生成备注从 `build.py` 改为 `hpl build`。两者均由黄金测试锁定。
 
 ## 静态检查
 
@@ -186,7 +200,7 @@ uv run python build.py --no-check-types
 
 几条实现约定：
 
-- **接口目录来自文档**：`scripts/src/api.py` 直接解析 `LANGUAGE/04a–04c` 的签名表；签名表即穷举，未列出的接口视为不存在。文档更新后检查自动跟随。
+- **接口目录来自文档**：`scripts/api.py` 直接解析 `LANGUAGE/04a–04c` 的签名表；签名表即穷举，未列出的接口视为不存在。文档更新后检查自动跟随。
 - **类型检查是保守的**：`Any` / `Raw` / 结构别名 / 未知值一律放行，只报告两侧都具体且确定不兼容的情况，避免误伤运行期动态值。
 - **`{ref}` 索引语义**：模态表单按元素顺序（含分割线）；长表单只计按钮；信息表单为 `0` / `1` / `-1`；取消回调为 `0` / `1` / `2` / `-1`。
 - 诊断格式为 `文件(行,列): error: 消息`，可直接被 `.vscode/tasks.json` 的 problem matcher 解析。
@@ -194,7 +208,7 @@ uv run python build.py --no-check-types
 ## 测试与回归
 
 ```bash
-uv run python build.py test
+uv run --directory scripts hpl test
 ```
 
 测试使用标准库 `unittest`，不新增依赖：
@@ -223,17 +237,18 @@ uv run python build.py test
 
 | 模块 | 职责 |
 |---|---|
-| `src/paths.py` / `source.py` / `manifest.py` | 项目定位、文件头解析、一次读入全部源码 |
-| `src/text.py` | 字符串/注释扫描、遮蔽、指令层转义、压缩 |
-| `src/forms.py` | 表单 DSL：解析 → 校验 → 指令生成 |
-| `src/lang/` | HPL 词法/语法分析、AST、类型系统与推断 |
-| `src/api.py` / `events.py` | 从文档生成接口目录与事件目录 |
-| `src/checks/` | 七组静态检查与诊断汇总 |
-| `src/registry.py` / `builder.py` / `cli.py` | 注册清单、五步管线、命令行入口 |
+| `paths.py` / `source.py` | 项目定位、文件头解析 |
+| `build/` | 构建清单、五步管线、注册清单与卸载脚本 |
+| `text.py` | 字符串/注释扫描、遮蔽、指令层转义、压缩 |
+| `forms/` | 表单 DSL：解析 → 校验 → 指令生成 |
+| `lang/` | HPL 词法/语法分析、AST、类型系统与推断 |
+| `api.py` / `events.py` | 从文档生成接口目录与事件目录 |
+| `checks/` | 七组静态检查与诊断汇总 |
+| `cli/` | console script `hpl` 的参数解析与子命令分发 |
 
-构建与检查都只依赖标准库；唯一对外入口 `build.py` 负责注入 `scripts/src` 并按子命令分发，逻辑在 `scripts/src/`。
+构建与检查都只依赖标准库；对外入口是 `scripts/pyproject.toml` 注册的 console script `hpl`，实现分布在 `scripts/` 的功能包中。
 
-`pyproject.toml` 内含 `[tool.pyright]` 配置：使用 Pylance / pyright 时按 Python 3.11 检查实现与入口脚本（不纳入构建运行依赖）。
+`scripts/pyproject.toml` 内含 `[tool.pyright]` 配置：使用 Pylance / pyright 时按 Python 3.11 检查实现与测试（不纳入构建运行依赖）。
 
 ## 文档入口
 

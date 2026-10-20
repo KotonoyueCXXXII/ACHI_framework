@@ -4,7 +4,7 @@
         {
             "label": "HPL: 构建 install.mcfunction",
             "type": "shell",
-            "command": "uv run python build.py",
+            "command": "uv run --directory scripts hpl build",
             "group": { "kind": "build", "isDefault": true },
             "problemMatcher": {
                 "owner": "hpl-check",
@@ -22,7 +22,7 @@
         {
             "label": "HPL: 静态检查",
             "type": "shell",
-            "command": "uv run python build.py check",
+            "command": "uv run --directory scripts hpl check",
             "problemMatcher": {
                 "owner": "hpl-check",
                 "fileLocation": ["relative", "${workspaceFolder}"],
@@ -39,7 +39,7 @@
         {
             "label": "HPL: 运行测试",
             "type": "shell",
-            "command": "uv run python build.py test",
+            "command": "uv run --directory scripts hpl test",
             "group": { "kind": "test", "isDefault": true },
             "problemMatcher": []
         }

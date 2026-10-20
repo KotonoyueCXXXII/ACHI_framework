@@ -11,7 +11,7 @@ from lang.ast import Assign, Binary, Call, If, Literal, Ref, Unary
 from lang.infer import infer_program
 from lang.parser import parse
 from lang.types import ANY
-from manifest import Manifest
+from build.manifest import Manifest
 from paths import Project
 from tests.support import api_catalog, workspace_tempdir
 

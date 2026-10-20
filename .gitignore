@@ -16,3 +16,7 @@ hpl-mcp-*/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# setuptools 构建产物
+*.egg-info/
+dist/

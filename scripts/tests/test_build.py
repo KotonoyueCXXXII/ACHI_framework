@@ -6,7 +6,7 @@ import json
 import unittest
 from pathlib import Path
 
-from builder import BuildFailed, build
+from build.builder import BuildFailed, build
 from checks import CheckOptions
 from tests.support import (
     copy_framework_sources,

@@ -1,12 +1,13 @@
-"""命令行入口：``python build.py [build|check|test]``。"""
+"""命令行入口：``hpl [build|check|test]``。"""
 
 from __future__ import annotations
 
 import argparse
 import sys
 import unittest
+from pathlib import Path
 
-from builder import BuildFailed, build
+from build.builder import BuildFailed, build
 from checks import CheckOptions, CheckReport, check_project
 from errors import Diagnostic, SourceError
 from paths import Project
@@ -17,7 +18,7 @@ COMMANDS = ('build', 'check', 'test')
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """解析构建参数：引用检查默认开启，可独立关闭。"""
     parser = argparse.ArgumentParser(
-        prog='build.py',
+        prog='hpl',
         description='HPL 构建：.hpl 源码 → install.mcfunction（内含静态检查）',
         epilog='子命令：check（只检查）、test（运行测试）；默认执行构建。')
     parser.add_argument(
@@ -120,10 +121,9 @@ def check_main() -> int:
 
 def test_main() -> int:
     """运行 ``scripts/tests`` 下的 unittest。"""
-    scripts = Project.default().root / 'scripts'
-    for path in (scripts, scripts / 'src'):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
+    scripts = Path(__file__).resolve().parents[1]
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
     suite = unittest.defaultTestLoader.discover(
         str(scripts / 'tests'), top_level_dir=str(scripts))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
@@ -138,12 +138,12 @@ def split_command(argv: list[str]) -> tuple[str, list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``build.py`` 的总入口。"""
+    """``hpl`` 的总入口。"""
     argv = list(sys.argv[1:] if argv is None else argv)
     command, rest = split_command(argv)
     if command in ('check', 'test'):
         if rest:
-            print(f'用法：python build.py {command}', file=sys.stderr)
+            print(f'用法：hpl {command}', file=sys.stderr)
             return 2
         return check_main() if command == 'check' else test_main()
     return build_main(rest)

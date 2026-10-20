@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from cli import parse_args, split_command
+from cli.main import parse_args, split_command
 from paths import Project
 
 
@@ -41,8 +41,8 @@ class ArgumentTests(unittest.TestCase):
 class ProjectTests(unittest.TestCase):
     def test_default_project_points_at_repository_root(self):
         project = Project.default()
-        self.assertTrue((project.root / 'pyproject.toml').is_file())
         self.assertTrue((project.root / '01_init').is_dir())
+        self.assertTrue((project.root / 'scripts' / 'pyproject.toml').is_file())
 
     def test_missing_source_dir_yields_no_files(self):
         project = Project.default()

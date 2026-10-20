@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 from api import load_catalog
-from builder import BuildInfo
+from build.builder import BuildInfo
 from events import load_event_names
 from paths import Project
 

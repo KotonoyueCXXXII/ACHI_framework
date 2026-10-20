@@ -1,9 +1,12 @@
 """项目布局：根目录、源码目录与产物路径。
 
-框架把"项目根"视为显式对象，避免各模块各自推导路径：
+框架把“项目根”视为显式对象，避免各模块各自推导路径：
 
-    Project.default()          # 以本包所在仓库为根（CLI 使用）
+    Project.default()          # 从当前工作目录向上找含 01_init/ 的项目根
     Project.at(tmp_path)       # 测试或外部工具可指向任意目录
+
+构建状态（``.build_count`` / ``.build_registry.json``）统一放在
+``<项目根>/scripts/`` 下，与实施代码、pyproject、虚拟环境同目录。
 
 ``iter_sources()`` 的返回顺序与旧版 ``iter_hpl()`` 一致：按相对路径排序。
 """
@@ -20,6 +23,9 @@ INIT_DIR = SOURCE_DIRS[0]
 EVENT_DIR = SOURCE_DIRS[1]
 FUNCTION_DIR = SOURCE_DIRS[2]
 FORM_DIR = SOURCE_DIRS[3]
+
+CODE_DIR = Path(__file__).resolve().parent
+DEFAULT_ROOT = CODE_DIR.parent
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,13 +47,13 @@ class SourceRef:
         return self.relative.rsplit('/', 1)[-1]
 
 
-def _find_project_root(start: Path) -> Path:
-    """从包位置向上找项目根（含 pyproject.toml 或 01_init/ 的目录）。"""
-    for candidate in start.parents:
-        if ((candidate / 'pyproject.toml').is_file()
-                or (candidate / '01_init').is_dir()):
+def find_project_root(start: Path | None = None) -> Path:
+    """从 ``start``（默认 cwd）向上找含 HPL 源码目录的项目根。"""
+    current = (start or Path.cwd()).resolve()
+    for candidate in (current, *current.parents):
+        if any((candidate / subdir).is_dir() for subdir in SOURCE_DIRS):
             return candidate
-    return start.parents[3]
+    return DEFAULT_ROOT
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,11 +68,16 @@ class Project:
 
     @classmethod
     def default(cls) -> Project:
-        """框架自身仓库根目录（``scripts/src/`` 向上定位）。"""
-        return cls(_find_project_root(Path(__file__).resolve()))
+        """从当前工作目录定位项目根；找不到时退回框架仓库根。"""
+        return cls(find_project_root())
 
     def join(self, *parts: str) -> Path:
         return self.root.joinpath(*parts)
+
+    @property
+    def code_dir(self) -> Path:
+        """构建状态目录：``<项目根>/scripts``。"""
+        return self.join('scripts')
 
     @property
     def install_path(self) -> Path:
@@ -78,11 +89,11 @@ class Project:
 
     @property
     def registry_path(self) -> Path:
-        return self.join('.build_registry.json')
+        return self.code_dir / '.build_registry.json'
 
     @property
     def counter_path(self) -> Path:
-        return self.join('.build_count')
+        return self.code_dir / '.build_count'
 
     def source_dir(self, subdir: str) -> Path:
         return self.join(subdir)

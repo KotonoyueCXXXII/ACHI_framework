@@ -33,7 +33,7 @@ from lang.types import (
     Type,
     definitely_incompatible,
 )
-from manifest import Manifest
+from build.manifest import Manifest
 from paths import EVENT_DIR, FUNCTION_DIR
 from source import SourceFile
 from text import strip_comments

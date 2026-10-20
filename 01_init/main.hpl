@@ -1,7 +1,7 @@
 /*
 框架初始化：建立世界级数据根 hpl_storage。
 
-由 build.py 生成的 customfunction call 在导入时调用一次，
+由 hpl build 生成的 customfunction call 在导入时调用一次，
 执行上下文由该指令提供（executor = 最近的玩家）。
 
 Args:

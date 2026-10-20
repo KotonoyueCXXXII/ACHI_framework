@@ -46,6 +46,7 @@ class Registry:
 
 def next_build_count(project: Project) -> int:
     """读取 ``.build_count`` 并递增，返回本次编译次序。"""
+    project.code_dir.mkdir(parents=True, exist_ok=True)
     counter_file = project.counter_path
     try:
         count = int(counter_file.read_text(encoding='utf-8').strip())
@@ -87,6 +88,7 @@ def load_registry(project: Project) -> Registry:
 
 
 def write_registry(project: Project, registry: Registry) -> None:
+    project.code_dir.mkdir(parents=True, exist_ok=True)
     project.registry_path.write_text(
         json.dumps(registry.to_dict(), ensure_ascii=False, indent=2),
         encoding='utf-8',
@@ -106,7 +108,7 @@ def merge_registry(
 def render_uninstall(registry: Registry, count: int, timestamp: str) -> str:
     lines = [
         '# HPL 框架 - 卸载脚本',
-        f'# 生成自 build.py 编译 #{count} @ {timestamp}',
+        f'# 生成自 hpl build 编译 #{count} @ {timestamp}',
         '',
         'tellraw @a {"rawtext":[{"text":"§e--------------------\\n§c正在卸载 §6HPL §c脚本文件……\\n§e--------------------"}]}',
         '',

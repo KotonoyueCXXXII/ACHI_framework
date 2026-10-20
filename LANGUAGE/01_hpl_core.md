@@ -19,6 +19,8 @@ HPL 是嵌入 Minecraft 网易版的动态命令式 DSL，源码以字符串形�
 
 **复杂类型**——`Slice` / `Map` / `Tuple` / `Set`，及 datetime、uuid 一族。无字面量，全部通过 `{func, ...}` 内建表达式调用容器接口操作（见 02）。
 
+> 文档标注类型（`Any` / `DirtyRaw` / `Raw` / `Ptr`）的层次与兼容规则见 [08_dirty_raw.md](08_dirty_raw.md)。
+
 ## 3. 表达式基础
 
 表达式的最小单元有四类：

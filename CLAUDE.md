@@ -16,9 +16,10 @@
 | 框架字段（文件头 / 表单 DSL / 回调字段） | [FRAMEWORK_FIELDS.md](FRAMEWORK_FIELDS.md) |
 | 常用模式（驱动器 / 队列 / 自驱 / 存储 / 运行时建表） | [LANGUAGE/06_常用模式.md](LANGUAGE/06_常用模式.md) |
 | 写码与审查逐句自检 | [LANGUAGE/07_审查清单.md](LANGUAGE/07_审查清单.md) |
+| 类型标注与 DirtyRaw | [LANGUAGE/08_dirty_raw.md](LANGUAGE/08_dirty_raw.md) |
 | 框架 Python 实现与测试 | [scripts](scripts) · console script `hpl`（`build` / `check` / `test`） |
 
-权威依据 = `LANGUAGE/`（01–07）**加 `EVENTS/`（官方服务端事件源文档）**。未在其中记载的事件、参数、标识符，一律先查证再写，不许臆造；查不到就问用户。
+权威依据 = `LANGUAGE/`（01–08）**加 `EVENTS/`（官方服务端事件源文档）**。未在其中记载的事件、参数、标识符，一律先查证再写，不许臆造；查不到就问用户。其中 08 是类型标注规范，落地状态见文末清单。
 
 事件查证方式：先查 `EVENTS/事件索引表.md` 定位分类，再读对应分类文档；`LANGUAGE/05_events.md` 只补充行为陷阱与隐藏接口。分工是——
 

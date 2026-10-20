@@ -75,7 +75,7 @@ class GoldenBuildTests(unittest.TestCase):
                     func_refs=False, form_refs=False, syntax=False,
                     api=False, types=True),
             )
-        self.assertTrue(any('两侧必须同为 str' in str(d)
+        self.assertTrue(any('两侧必须同为 Str' in str(d)
                             for d in caught.exception.diagnostics))
         self.assertTrue(self.project.uninstall_path.exists())
         self.assertFalse(self.project.install_path.exists())

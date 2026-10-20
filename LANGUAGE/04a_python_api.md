@@ -67,6 +67,8 @@
 > `Ptr[T]` 是 `Ptr` 的子类型；目标类型明确时写 `Ptr[T]`，未知时写裸 `Ptr`。
 >
 > 普通容器值接口按 `Raw` 契约；`DirtyRaw` 主要用于 `args`、ExtraData、`deref` 和动态调用等会擦除类型信息的通道。
+>
+> 检查器规则：`Raw ↔ Ptr`、`Raw ↔ None`、`Ptr ↔ None` 确定报错；`DirtyRaw` 同时接受 `Raw` 与 `Ptr`；把 `DirtyRaw` 传给 `Raw` / `Ptr` 时，因无法证明实际是哪一种而放行。
 
 > 值接口的写参数（`append` / `set` / `insert` / `new` 等）使用 `Raw`，只接受直接值。需要把容器写入容器时，必须改用对应的 `ptr_*` 接口并传入 `Ptr`。
 

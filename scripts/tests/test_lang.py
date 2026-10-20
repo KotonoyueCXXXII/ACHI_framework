@@ -10,7 +10,7 @@ from errors import SourceError
 from lang.ast import Assign, Binary, Call, If, Literal, Ref, Unary
 from lang.infer import infer_program
 from lang.parser import parse
-from lang.types import ANY
+from lang.types import ANY, DIRTY_RAW
 from build.manifest import Manifest
 from paths import Project
 from tests.support import api_catalog, workspace_tempdir
@@ -150,19 +150,22 @@ class InferTests(unittest.TestCase):
         self.assertTrue(any('（funcName）应为 Str，实际是 Int' in m
                             for m in messages), messages)
 
-    def test_function_call_rest_args_and_return_are_any(self):
+    def test_function_call_rest_args_and_return_are_dirty_raw(self):
         source = (
             "x = {func, function.call('foo', 1, 'a', True)}\n"
             "y = {func, strings.replace(x, 'a', 'b')}\n"
             "return y\n"
         )
-        self.assertEqual(self.messages(source), [])
+        result = self.infer(source)
+        messages = [diagnostic.message for diagnostic in result.diagnostics]
+        self.assertEqual(messages, [])
+        self.assertEqual(result.env['x'], DIRTY_RAW)
 
     def test_undefined_variable(self):
         self.assertTrue(any('变量' in m for m in self.messages('y = x + 1')))
 
     def test_plus_mixing_string_and_number(self):
-        self.assertTrue(any('两侧必须同为 str' in m
+        self.assertTrue(any('两侧必须同为 Str' in m
                             for m in self.messages("x = 1 + 'a'")))
 
     def test_ref_outside_form_callback(self):
@@ -174,7 +177,7 @@ class InferTests(unittest.TestCase):
                             for m in self.messages('break')))
 
     def test_for_count_must_be_int(self):
-        self.assertTrue(any('必须是 int' in m
+        self.assertTrue(any('必须是 Int' in m
                             for m in self.messages('for i, 1.5: | return True | rof')))
 
     def test_branch_that_returns_does_not_join(self):
@@ -199,11 +202,13 @@ class InferTests(unittest.TestCase):
         self.assertTrue(any('ordered 参数必须显式传入' in m for m in messages))
 
     def test_args_is_predefined(self):
-        messages = self.messages(
+        result = self.infer(
             'x = {func, tuple.get(args, 0)}\nreturn x',
             predefined={'args': ANY},
         )
+        messages = [diagnostic.message for diagnostic in result.diagnostics]
         self.assertFalse(any('args' in m for m in messages))
+        self.assertEqual(result.env['x'], DIRTY_RAW)
 
 
 class FormLanguageTests(unittest.TestCase):

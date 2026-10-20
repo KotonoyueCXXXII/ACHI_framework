@@ -7,8 +7,12 @@ import unittest
 from api import load_catalog
 from lang.types import (
     ANY,
+    DIRTY_RAW,
     FLOAT,
     INT,
+    NONE,
+    PTR,
+    RAW,
     STR,
     compatible,
     definitely_incompatible,
@@ -73,8 +77,32 @@ class TypeTests(unittest.TestCase):
 
     def test_numeric_and_handle_widening(self):
         self.assertTrue(compatible(FLOAT, INT))
-        self.assertTrue(compatible(INT, parse_type('Ptr[Map]')))
-        self.assertFalse(compatible(parse_type('Ptr[Map]'), INT))
+        self.assertFalse(compatible(INT, PTR))
+        self.assertTrue(definitely_incompatible(INT, PTR))
+        self.assertTrue(definitely_incompatible(PTR, INT))
+
+    def test_dirty_raw_accepts_raw_and_ptr(self):
+        self.assertTrue(compatible(DIRTY_RAW, RAW))
+        self.assertTrue(compatible(DIRTY_RAW, INT))
+        self.assertTrue(compatible(DIRTY_RAW, STR))
+        self.assertTrue(compatible(DIRTY_RAW, PTR))
+        self.assertTrue(compatible(DIRTY_RAW, parse_type('Ptr[Map]')))
+        self.assertTrue(compatible(DIRTY_RAW, DIRTY_RAW))
+
+        self.assertFalse(compatible(DIRTY_RAW, NONE))
+        self.assertFalse(compatible(RAW, DIRTY_RAW))
+        self.assertFalse(compatible(PTR, DIRTY_RAW))
+        self.assertFalse(compatible(INT, DIRTY_RAW))
+        self.assertFalse(compatible(STR, DIRTY_RAW))
+
+        self.assertTrue(definitely_incompatible(RAW, PTR))
+        self.assertTrue(definitely_incompatible(PTR, RAW))
+        self.assertTrue(definitely_incompatible(RAW, NONE))
+        self.assertTrue(definitely_incompatible(PTR, NONE))
+        self.assertTrue(definitely_incompatible(NONE, DIRTY_RAW))
+        self.assertTrue(definitely_incompatible(DIRTY_RAW, NONE))
+        self.assertFalse(definitely_incompatible(INT, DIRTY_RAW))
+        self.assertFalse(definitely_incompatible(RAW, DIRTY_RAW))
 
     def test_any_absorbs_everything(self):
         self.assertTrue(compatible(ANY, INT))

@@ -1,7 +1,7 @@
 """HPL 表达式类型推断。
 
 保守策略：拿不准就记为 ``UNKNOWN``，只有两侧类型都具体且确定不兼容时才报错。
-这样既能把“把 str 传给 int 参数”这类硬错误挡住，也不会因为 ``Raw`` / 结构别名 /
+这样既能把“把 Str 传给 Int 参数”这类硬错误挡住，也不会因为 ``Raw`` / 结构别名 /
 跨函数句柄而误伤。
 
 推断同时承担三项检查：
@@ -41,6 +41,7 @@ from .ast import (
 )
 from .types import (
     BOOL,
+    DIRTY_RAW,
     FLOAT,
     INT,
     STR,
@@ -67,7 +68,7 @@ class InferenceResult:
 
 
 def _type_category(value: Type) -> str:
-    if is_unknown(value) or value.name in ('Raw', 'alias'):
+    if is_unknown(value) or value.name in ('Raw', 'DirtyRaw', 'alias'):
         return 'unknown'
     if value.name == 'union':
         categories = {_type_category(option) for option in value.args}
@@ -186,7 +187,7 @@ class Inferencer:
                 or count_type.name in ('Raw', 'alias')):
             self.type_error(
                 statement.count.offset,
-                f'for 循环次数必须是 int，实际是 {count_type}')
+                f'for 循环次数必须是 Int，实际是 {count_type}')
         before = dict(self.env)
         self.env = dict(before)
         self.env[statement.variable] = INT
@@ -245,6 +246,10 @@ class Inferencer:
             )
         self.check_arity(call, signature, len(argument_types))
         self.check_arguments(call, signature, argument_types)
+        if (call.qualified_name == 'tuple.get' and call.args
+                and isinstance(call.args[0], Identifier)
+                and call.args[0].name == 'args'):
+            return DIRTY_RAW
         return signature.returns
 
     def check_arity(self, call: Call, signature: Signature, actual: int) -> None:
@@ -289,7 +294,7 @@ class Inferencer:
             if definitely_incompatible(STR, argument_types[0]):
                 self.type_error(
                     builtin.args[0].offset,
-                    f'{{{builtin.kind}, ...}} 的参数必须是 str，'
+                    f'{{{builtin.kind}, ...}} 的参数必须是 Str，'
                     f'实际是 {argument_types[0]}',
                 )
             return INT if builtin.kind == 'command' else STR
@@ -298,7 +303,7 @@ class Inferencer:
                 if definitely_incompatible(STR, argument_type):
                     self.type_error(
                         builtin.args[index].offset,
-                        f'{{score, ...}} 的参数必须是 str，'
+                        f'{{score, ...}} 的参数必须是 Str，'
                         f'实际是 {argument_type}',
                     )
             return INT
@@ -313,7 +318,7 @@ class Inferencer:
         index_type = self.infer(ref.index)
         if _type_category(index_type) not in ('number', 'unknown'):
             self.type_error(
-                ref.index.offset, f'{{ref, ...}} 的索引必须是 int，'
+                ref.index.offset, f'{{ref, ...}} 的索引必须是 Int，'
                                   f'实际是 {index_type}')
         return {'int': INT, 'bool': BOOL, 'float': FLOAT, 'str': STR}[
             ref.value_type]
@@ -359,7 +364,7 @@ class Inferencer:
                 return UNKNOWN
             self.type_error(
                 expression.offset,
-                f'「+」两侧必须同为 str 或同为数值，当前是 {left} + {right}',
+                f'「+」两侧必须同为 Str 或同为数值，当前是 {left} + {right}',
             )
             return UNKNOWN
 
@@ -374,7 +379,7 @@ class Inferencer:
                 return UNKNOWN
             self.type_error(
                 expression.offset,
-                f'「*」的操作数必须是数值，或 str 与 int，'
+                f'「*」的操作数必须是数值，或 Str 与 Int，'
                 f'当前是 {left} * {right}',
             )
             return UNKNOWN

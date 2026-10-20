@@ -1,9 +1,13 @@
 """HPL 类型系统与签名类型解析。
 
 类型标注统一为 PascalCase：``Int`` / ``Bool`` / ``Float`` / ``Str`` / ``Any`` /
-``Raw`` / ``None`` / ``Ptr[T]`` / ``Slice[T]`` / ``Map[K, V]`` / ``Tuple[...]``，
-联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` / ``float`` / ``str``
-这几个小写别名，并归一化为 PascalCase。
+``Raw`` / ``DirtyRaw`` / ``None`` / ``Ptr[T]`` / ``Slice[T]`` / ``Map[K, V]`` /
+``Tuple[...]``，联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` /
+``float`` / ``str`` 这几个小写别名，并归一化为 PascalCase。
+
+``DirtyRaw = Raw / Ptr``：既可能是干净直接值，也可能是句柄。它不包含 ``None``；
+``None`` 只能与 ``None`` / ``Any`` 兼容。``Raw``、``Ptr``、``None`` 两两确定互斥，
+检查器会报错；``DirtyRaw`` 传给 ``Raw`` / ``Ptr`` 时因无法证明具体是哪一种而放行。
 
 结构别名（``Pos`` / ``ItemDict`` 等）保留为 ``alias``，不做展开——参与比较时
 按“未知结构”处理，避免误报。
@@ -43,6 +47,8 @@ STR = Type('Str')
 NONE = Type('None')
 ANY = Type('Any')
 RAW = Type('Raw')
+DIRTY_RAW = Type('DirtyRaw')
+PTR = Type('Ptr')
 UNKNOWN = Type('UNKNOWN')
 
 
@@ -76,6 +82,8 @@ def _resolve_atom(name: str, args: tuple[Type, ...]) -> Type:
         return ANY
     if name == 'Raw':
         return RAW
+    if name == 'DirtyRaw':
+        return DIRTY_RAW
     if name in ('Ptr', 'Slice', 'Set', 'Map', 'Tuple'):
         return Type(name, args)
     return Type('alias', (Type(name),))
@@ -154,12 +162,17 @@ def compatible(expected: Type, actual: Type) -> bool:
         return any(compatible(expected, option) for option in actual.args)
     if expected.name == 'alias' or actual.name == 'alias':
         return True
+    if expected.name == 'DirtyRaw':
+        if actual.name == 'union':
+            return any(compatible(expected, option) for option in actual.args)
+        return actual.name in BASE_NAMES or actual.name in (
+            'Raw', 'Ptr', 'DirtyRaw')
+    if actual.name == 'DirtyRaw':
+        return expected.name == 'DirtyRaw'
     if expected.name == 'Raw':
         return actual.name in BASE_NAMES
     if expected.name == 'Float' and actual.name == 'Int':
         return True  # Python 语义：Int 可安全用于 Float 位置
-    if expected.name == 'Int' and actual.name == 'Ptr':
-        return True  # 句柄本质是 Int（02 §2）
     if expected.name != actual.name:
         return False
     if not expected.args or not actual.args:
@@ -172,7 +185,7 @@ def compatible(expected: Type, actual: Type) -> bool:
 
 def is_concrete(value: Type) -> bool:
     """是否足以做出“确定不兼容”的判断（排除 Any / 别名 / 未知）。"""
-    if is_unknown(value) or value.name in ('Any', 'Raw', 'alias'):
+    if is_unknown(value) or value.name in ('Any', 'Raw', 'DirtyRaw', 'alias'):
         return False
     if value.name == 'union':
         return all(is_concrete(option) for option in value.args)
@@ -182,5 +195,17 @@ def is_concrete(value: Type) -> bool:
 
 
 def definitely_incompatible(expected: Type, actual: Type) -> bool:
-    return (not compatible(expected, actual)
-            and is_concrete(expected) and is_concrete(actual))
+    if compatible(expected, actual):
+        return False
+
+    # Raw / DirtyRaw / Ptr / None 之间的几组确定互斥关系。
+    if expected.name == 'Raw' and actual.name in ('Ptr', 'None'):
+        return True
+    if expected.name == 'Ptr' and actual.name in ('Raw', 'None'):
+        return True
+    if expected.name == 'None' and actual.name in ('Raw', 'Ptr', 'DirtyRaw'):
+        return True
+    if expected.name == 'DirtyRaw' and actual.name == 'None':
+        return True
+
+    return is_concrete(expected) and is_concrete(actual)

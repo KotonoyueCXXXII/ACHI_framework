@@ -5,9 +5,9 @@
 ``Tuple[...]``，联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` /
 ``float`` / ``str`` 这几个小写别名，并归一化为 PascalCase。
 
-``DirtyRaw = Raw / Ptr``：既可能是干净直接值，也可能是句柄。它不包含 ``None``；
-``None`` 只能与 ``None`` / ``Any`` 兼容。``Raw``、``Ptr``、``None`` 两两确定互斥，
-检查器会报错；``DirtyRaw`` 传给 ``Raw`` / ``Ptr`` 时因无法证明具体是哪一种而放行。
+``DirtyRaw = Raw / Ptr``：既可能是干净直接值，也可能是句柄。``None`` 不是直接值，
+实际空值以 ``Ptr[None]`` 存在，属于 ``Ptr``，因此也被 ``DirtyRaw`` 接受。``Raw`` 与
+``Ptr`` 确定互斥；``DirtyRaw`` 传给 ``Raw`` / ``Ptr`` 时因无法证明具体是哪一种而放行。
 
 结构别名（``Pos`` / ``ItemDict`` 等）保留为 ``alias``，不做展开——参与比较时
 按“未知结构”处理，避免误报。
@@ -198,14 +198,11 @@ def definitely_incompatible(expected: Type, actual: Type) -> bool:
     if compatible(expected, actual):
         return False
 
-    # Raw / DirtyRaw / Ptr / None 之间的几组确定互斥关系。
-    if expected.name == 'Raw' and actual.name in ('Ptr', 'None'):
+    # Raw 与 Ptr 确定互斥。裸 None 只是类型参数/默认值标记，不是值；
+    # 实际的 None 值以 Ptr[None] 存在，属于 Ptr。
+    if expected.name == 'Raw' and actual.name == 'Ptr':
         return True
-    if expected.name == 'Ptr' and actual.name in ('Raw', 'None'):
-        return True
-    if expected.name == 'None' and actual.name in ('Raw', 'Ptr', 'DirtyRaw'):
-        return True
-    if expected.name == 'DirtyRaw' and actual.name == 'None':
+    if expected.name == 'Ptr' and actual.name == 'Raw':
         return True
 
     return is_concrete(expected) and is_concrete(actual)

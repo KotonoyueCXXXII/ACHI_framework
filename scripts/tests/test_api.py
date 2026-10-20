@@ -87,6 +87,7 @@ class TypeTests(unittest.TestCase):
         self.assertTrue(compatible(DIRTY_RAW, STR))
         self.assertTrue(compatible(DIRTY_RAW, PTR))
         self.assertTrue(compatible(DIRTY_RAW, parse_type('Ptr[Map]')))
+        self.assertTrue(compatible(DIRTY_RAW, parse_type('Ptr[None]')))
         self.assertTrue(compatible(DIRTY_RAW, DIRTY_RAW))
 
         self.assertFalse(compatible(DIRTY_RAW, NONE))
@@ -97,10 +98,9 @@ class TypeTests(unittest.TestCase):
 
         self.assertTrue(definitely_incompatible(RAW, PTR))
         self.assertTrue(definitely_incompatible(PTR, RAW))
-        self.assertTrue(definitely_incompatible(RAW, NONE))
-        self.assertTrue(definitely_incompatible(PTR, NONE))
-        self.assertTrue(definitely_incompatible(NONE, DIRTY_RAW))
-        self.assertTrue(definitely_incompatible(DIRTY_RAW, NONE))
+        self.assertTrue(definitely_incompatible(RAW, parse_type('Ptr[None]')))
+        self.assertFalse(definitely_incompatible(NONE, DIRTY_RAW))
+        self.assertFalse(definitely_incompatible(DIRTY_RAW, NONE))
         self.assertFalse(definitely_incompatible(INT, DIRTY_RAW))
         self.assertFalse(definitely_incompatible(RAW, DIRTY_RAW))
 

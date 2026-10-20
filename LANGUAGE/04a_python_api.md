@@ -60,7 +60,7 @@
 | `Raw` | `Int / Bool / Float / Str` 直接值；不接受句柄 | `object.raw_type()` 判断类型码 |
 | `DirtyRaw` | `Raw / Ptr`；静态无法判断是直接值还是句柄时使用 | 不改变运行时值；句柄仍以 int 存在 |
 | `Any` | 顶层类型：任意直接值、句柄或 `None` | 签名无法进一步约束时使用 |
-| `None` | 空值 | 句柄指向 None 时仍按句柄标注 |
+| `None` | 空值 | 不是直接值；实际空值以 `Ptr[None]` 存在 |
 
 > 类型层次：`Any` → `DirtyRaw = Raw / Ptr` → `Raw` / `Ptr[T]`。`Int` 永远表示干净整数，不表示句柄；句柄与整数在运行时同为 int，静态检查无法仅凭值判断。
 >
@@ -68,7 +68,7 @@
 >
 > 普通容器值接口按 `Raw` 契约；`DirtyRaw` 主要用于 `args`、ExtraData、`deref` 和动态调用等会擦除类型信息的通道。
 >
-> 检查器规则：`Raw ↔ Ptr`、`Raw ↔ None`、`Ptr ↔ None` 确定报错；`DirtyRaw` 同时接受 `Raw` 与 `Ptr`；把 `DirtyRaw` 传给 `Raw` / `Ptr` 时，因无法证明实际是哪一种而放行。
+> 检查器规则：`Raw ↔ Ptr` 确定报错；`DirtyRaw` 同时接受 `Raw` 与 `Ptr`（含 `Ptr[None]`）；把 `DirtyRaw` 传给 `Raw` / `Ptr` 时，因无法证明实际是哪一种而放行。
 
 > 值接口的写参数（`append` / `set` / `insert` / `new` 等）使用 `Raw`，只接受直接值。需要把容器写入容器时，必须改用对应的 `ptr_*` 接口并传入 `Ptr`。
 
@@ -546,7 +546,7 @@
 |---|---|---|
 | `dumps` | 将句柄指向的对象序列化为 JSON 字符串。除第一个参数外全部可选。 | `json.dumps(obj: Ptr, skipkeys: Bool = False, ensure_ascii: Bool = True, check_circular: Bool = True, allow_nan: Bool = True, indent: Int / Str / None = None, separators: Ptr[Tuple] / None = None, sort_keys: Bool = False) -> Str` |
 | `fast_dumps` | 快速序列化直接值；仅支持基本类型，容器请用 `dumps`。 | `json.fast_dumps(obj: Raw) -> Str` |
-| `fast_loads` | 快速解析 JSON 标量根；容器根会触发 VM 类型错误，请用 `loads`。⚠️ `null` 返回直接 `None`，经 `{func}` 调用会触发 VM 类型错误（已知 bug）；需要空值请用 `loads` 或 `object.make_none()`。 | `json.fast_loads(string: Str) -> Raw / None` |
+| `fast_loads` | 快速解析 JSON 标量根；容器根会触发 VM 类型错误，请用 `loads`。⚠️ `null` 实际返回直接 `None`（而非 `Ptr[None]`），经 `{func}` 调用会触发 VM 类型错误（已知 bug）；需要空值请用 `loads` 或 `object.make_none()`。 | `json.fast_loads(string: Str) -> Raw / Ptr[None]` |
 | `fix_object` | 修正 JSON 解析结果中的字符串类型，返回新句柄。 | `json.fix_object(obj: Ptr) -> Ptr` |
 | `loads` | 解析 JSON，返回根对象句柄（对象/数组/标量均支持）。 | `json.loads(string: Str) -> Ptr` |
 

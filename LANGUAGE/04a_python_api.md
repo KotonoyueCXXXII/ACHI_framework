@@ -4,7 +4,6 @@
 > 本表已对照上游 nemc-form-script `e08d1fe`（2026-10-09）的静态内置模块源码核对。
 > 所有 API 调用使用 `{func, 模块.函数(参数...)}` 格式；签名表中省略 `{func, ...}` 外壳，写作 `模块.函数(参数...) -> 返回`。
 > 句柄机制见 02_handle_system.md，容器行为约束注记于本表各函数描述列。
-> 类型标注层次（`Any` / `DirtyRaw` / `Raw` / `Ptr`）见 [08_dirty_raw.md](08_dirty_raw.md)。
 > ModSDK API（引擎契约层）签名与**结构别名定义**见 04b_modsdk_api.md。
 
 ## Python API 模块

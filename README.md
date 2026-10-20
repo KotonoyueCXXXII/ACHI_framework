@@ -265,6 +265,5 @@ uv run --directory scripts hpl test
 | 常用模式 | [LANGUAGE/06_常用模式.md](LANGUAGE/06_常用模式.md) |
 | 框架字段与表单 DSL | [FRAMEWORK_FIELDS.md](FRAMEWORK_FIELDS.md) |
 | 写码自检清单 | [LANGUAGE/07_审查清单.md](LANGUAGE/07_审查清单.md) |
-| 类型标注与 DirtyRaw | [LANGUAGE/08_dirty_raw.md](LANGUAGE/08_dirty_raw.md) |
 
 AI 协作约束见 [CLAUDE.md](CLAUDE.md)。

@@ -1,17 +1,24 @@
 """HPL 类型系统与签名类型解析。
 
-类型标注沿用文档写法：``int`` / ``bool`` / ``float`` / ``str`` / ``Any`` /
+类型标注统一为 PascalCase：``Int`` / ``Bool`` / ``Float`` / ``Str`` / ``Any`` /
 ``Raw`` / ``None`` / ``Ptr[T]`` / ``Slice[T]`` / ``Map[K, V]`` / ``Tuple[...]``，
-联合用 ``/`` 分隔。结构别名（``Pos`` / ``ItemDict`` 等）保留为 ``alias``，
-不做展开——参与比较时按“未知结构”处理，避免误报。
+联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` / ``float`` / ``str``
+这几个小写别名，并归一化为 PascalCase。
+
+结构别名（``Pos`` / ``ItemDict`` 等）保留为 ``alias``，不做展开——参与比较时
+按“未知结构”处理，避免误报。
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-BASE_NAMES = frozenset({'int', 'bool', 'float', 'str'})
+BASE_NAMES = frozenset({'Int', 'Bool', 'Float', 'Str'})
 CONTAINER_NAMES = frozenset({'Ptr', 'Slice', 'Map', 'Tuple', 'Set', 'union'})
+
+_LEGACY_BASE_NAMES = {
+    'int': 'Int', 'bool': 'Bool', 'float': 'Float', 'str': 'Str',
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,10 +36,10 @@ class Type:
         return f'{self.name}[{", ".join(str(arg) for arg in self.args)}]'
 
 
-INT = Type('int')
-BOOL = Type('bool')
-FLOAT = Type('float')
-STR = Type('str')
+INT = Type('Int')
+BOOL = Type('Bool')
+FLOAT = Type('Float')
+STR = Type('Str')
 NONE = Type('None')
 ANY = Type('Any')
 RAW = Type('Raw')
@@ -54,13 +61,14 @@ def union(*options: Type) -> Type:
 
 
 def _resolve_atom(name: str, args: tuple[Type, ...]) -> Type:
-    if name == 'int':
+    name = _LEGACY_BASE_NAMES.get(name, name)
+    if name == 'Int':
         return INT
-    if name == 'bool':
+    if name == 'Bool':
         return BOOL
-    if name == 'float':
+    if name == 'Float':
         return FLOAT
-    if name == 'str':
+    if name == 'Str':
         return STR
     if name == 'None':
         return NONE
@@ -148,10 +156,10 @@ def compatible(expected: Type, actual: Type) -> bool:
         return True
     if expected.name == 'Raw':
         return actual.name in BASE_NAMES
-    if expected.name == 'float' and actual.name == 'int':
-        return True  # Python 语义：int 可安全用于 float 位置
-    if expected.name == 'int' and actual.name == 'Ptr':
-        return True  # 句柄本质是 int（02 §2）
+    if expected.name == 'Float' and actual.name == 'Int':
+        return True  # Python 语义：Int 可安全用于 Float 位置
+    if expected.name == 'Int' and actual.name == 'Ptr':
+        return True  # 句柄本质是 Int（02 §2）
     if expected.name != actual.name:
         return False
     if not expected.args or not actual.args:

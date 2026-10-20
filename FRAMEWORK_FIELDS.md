@@ -78,7 +78,7 @@ reason = {ref, int, -1}
 
 ### OnError
 
-`OnError:` 只在提交回调抛异常时执行，自动注入 `error`（str）。常见写法：
+`OnError:` 只在提交回调抛异常时执行，自动注入 `error`（Str）。常见写法：
 
 ```hpl
 OnError:
@@ -100,6 +100,8 @@ OnError:
 | `Dropdown` | `modal` | 是（int） | `Text` / `Default` / `Tooltip` / `Option` / `OnSubmit` |
 | `Slider` | `modal` | 是（float） | `Text` / `Default` / `Min` / `Max` / `Step` / `Tooltip` / `OnSubmit` |
 | `StepSlider` | `modal` | 是（int） | `Text` / `Default` / `Tooltip` / `Step` / `OnSubmit` |
+
+> 表中“取值类型”是 `{ref, <type>, <index>}` 的语言标记，仍写小写 `str` / `bool` / `int` / `float`；它与类型标注的 PascalCase 是两套写法。
 
 `popup` 使用两个固定按钮元素 `Button1` / `Button2`，不使用通用 `Button` 元素。每个按钮必须写 `Text:`，可选写 `OnSelect:`。
 

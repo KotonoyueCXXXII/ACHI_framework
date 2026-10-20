@@ -6,7 +6,7 @@
 
 ## 1. 句柄概述
 
-HPL 变量只能存储四种基本类型（`int | bool | float | str`）；容器（list/dict/tuple/set、datetime/uuid 一族）存在于宿主 Python 侧的全局映射表，HPL 侧持有的是**句柄**——指向映射表条目的整数。API 前缀 `ptr_` 与类型标记 `*_ptr` 沿用指针旧称，中文叙述统一用句柄。
+HPL 变量只能存储四种基本类型（`Int | Bool | Float | Str`）；容器（list/dict/tuple/set、datetime/uuid 一族）存在于宿主 Python 侧的全局映射表，HPL 侧持有的是**句柄**——指向映射表条目的整数。API 前缀 `ptr_` 与类型标记 `*_ptr` 沿用指针旧称，中文叙述统一用句柄。
 
 **与 Python 引用语义的关系**——句柄系统不改变任何 Python 引用规则，只在其上叠加一层整数命名：
 
@@ -38,6 +38,8 @@ v = {func, slices.get(h1, 0)}
 **帧回收**：每次 HPL 执行（一次 `run_code`）构成一个**执行帧**；帧结束时宿主回收本帧新建的全部句柄。帧内临时句柄因此**无需任何手动操作**（`finalise`/`release` 均不需要）。
 
 **嵌套帧**：`function.call`/`function.try` 各自开启一个新的嵌套执行帧：被调函数内新建的未固定句柄在**调用返回时即被回收**，不会活到调用方帧末。递归同理：每层递归都是独立帧，各层回收只影响该层新建的句柄；调用方已有的句柄（含注入的 `args` 元组）不受影响。
+
+> `function.call` / `customfunction call` 的 `args` 元组保存实参的原始值；传入的句柄也以 int 形式存入，静态类型信息在该通道中丢失。取参后按调用约定使用，必要时用 `object.is_ptr` / `object.ref_type` 判定。
 
 **创建**：`object.ref(obj)` 在映射表新增条目并返回全新句柄；返回句柄的容器 API（`slices.new`/`maps.new`/`slices.sub`/`maps.keys` 等）内部都走 `ref`。`ref` 不查重——相同值每次调用得到不同句柄，指向各自独立的对象。
 
@@ -85,7 +87,7 @@ retrieved = {func, maps.ptr_get(mp, key_h)}
 
 | 读写容器中的元素 | 接口 | 读 | 写 |
 |---|---|---|---|
-| 基本类型（int/bool/float/str） | 值接口 | `get`/`pop` 直接返回值 | `set`/`append` 直接传值 |
+| 基本类型（Int/Bool/Float/Str） | 值接口 | `get`/`pop` 直接返回值 | `set`/`append` 直接传值 |
 | 复杂类型（嵌套容器） | 句柄接口 | `ptr_get`/`ptr_pop` 返回句柄 | `ptr_set`/`ptr_append` 传句柄 |
 
 句柄接口自身两条规则：

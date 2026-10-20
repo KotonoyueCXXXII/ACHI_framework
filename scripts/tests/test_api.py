@@ -30,7 +30,7 @@ class CatalogTests(unittest.TestCase):
         signature = self.catalog.lookup(None, 'gofn')
         self.assertIsNotNone(signature)
         self.assertTrue(signature.variadic)
-        self.assertEqual(signature.returns.name, 'bool')
+        self.assertEqual(signature.returns.name, 'Bool')
 
     def test_optional_and_variadic_params(self):
         signature = self.catalog.lookup('maps', 'new')
@@ -43,22 +43,26 @@ class CatalogTests(unittest.TestCase):
 
 class TypeTests(unittest.TestCase):
     def test_parse_container(self):
-        value = parse_type('Ptr[Map[str, Any]]')
-        self.assertEqual(str(value), 'Ptr[Map[str, Any]]')
+        value = parse_type('Ptr[Map[Str, Any]]')
+        self.assertEqual(str(value), 'Ptr[Map[Str, Any]]')
 
     def test_parse_union(self):
-        value = parse_type('int / float')
+        value = parse_type('Int / Float')
         self.assertEqual(value.name, 'union')
         self.assertTrue(compatible(value, INT))
         self.assertTrue(compatible(value, FLOAT))
 
     def test_parse_nested_tuple(self):
-        value = parse_type('Ptr[Slice[Tuple[int, str]]]')
-        self.assertEqual(str(value), 'Ptr[Slice[Tuple[int, str]]]')
+        value = parse_type('Ptr[Slice[Tuple[Int, Str]]]')
+        self.assertEqual(str(value), 'Ptr[Slice[Tuple[Int, Str]]]')
+
+    def test_legacy_lowercase_aliases_are_normalized(self):
+        self.assertEqual(
+            str(parse_type('Ptr[Map[str, int]]')), 'Ptr[Map[Str, Int]]')
 
     def test_alias_is_permissive(self):
         alias = parse_type('Ptr[Pos]')
-        self.assertFalse(definitely_incompatible(alias, parse_type('Ptr[Tuple[int, int]]')))
+        self.assertFalse(definitely_incompatible(alias, parse_type('Ptr[Tuple[Int, Int]]')))
 
     def test_raw_accepts_base_types(self):
         self.assertTrue(compatible(parse_type('Raw'), STR))

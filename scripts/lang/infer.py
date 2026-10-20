@@ -54,7 +54,7 @@ CATEGORY_API = 'api'
 CATEGORY_TYPE = 'type'
 CATEGORY_SYNTAX = 'syntax'
 
-_NUMERIC = frozenset({'int', 'float', 'bool'})
+_NUMERIC = frozenset({'Int', 'Float', 'Bool'})
 _CONVERSION_TYPES = {'int': INT, 'str': STR, 'float': FLOAT, 'bool': BOOL}
 
 
@@ -74,7 +74,7 @@ def _type_category(value: Type) -> str:
         return categories.pop() if len(categories) == 1 else 'unknown'
     if value.name in _NUMERIC:
         return 'number'
-    if value.name == 'str':
+    if value.name == 'Str':
         return 'str'
     return 'other'
 

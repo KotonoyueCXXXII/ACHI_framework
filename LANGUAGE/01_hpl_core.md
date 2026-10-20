@@ -12,10 +12,10 @@ HPL 是嵌入 Minecraft 网易版的动态命令式 DSL，源码以字符串形�
 
 | 类型 | 字面量 | 备注 |
 |------|--------|------|
-| `int` | `42`、`-7`、`0` | 范围 int 32 |
-| `bool` | `True`、`False` | |
-| `float` | `3.14`、`-0.5` | |
-| `str` | `'hi'`、`'你好'` | 仅单引号。转义见 03 §3 |
+| `Int` | `42`、`-7`、`0` | 范围 32 位有符号整数 |
+| `Bool` | `True`、`False` | |
+| `Float` | `3.14`、`-0.5` | |
+| `Str` | `'hi'`、`'你好'` | 仅单引号。转义见 03 §3 |
 
 **复杂类型**——`Slice` / `Map` / `Tuple` / `Set`，及 datetime、uuid 一族。无字面量，全部通过 `{func, ...}` 内建表达式调用容器接口操作（见 02）。
 
@@ -34,11 +34,13 @@ HPL 是嵌入 Minecraft 网易版的动态命令式 DSL，源码以字符串形�
 
 | 类型 | 语法 | 返回 | 语义 |
 |------|------|------|------|
-| `command` | `{command, <cmd_text: str>}` | int (0/1) | 以当前命令上下文环境执行 MC 命令。无文本输出 |
-| `selector` | `{selector, <selector_text: str>}` | str | 解析目标选择器，输出实体名字，以逗号分隔。无匹配返 `''` |
-| `score` | `{score, <target: str>, <scoreboard: str>}` | int | 读记分板。`target` 为目标选择器（不支持虚拟实体），`'*'` = 执行者自身。不存在返 0 |
-| `ref` | `{ref, <type: int/bool/float/str>, <index: int>}` | 基本类型 | 读表单响应。`index` 为 -1 时读原始响应值，见 03 §4.5。仅表单回调可用 |
-| `func` | `{func, module.name(<*arg: expr>)}` | 基本类型 | 调用内置接口。`module.name` 为字面标识符；只支持位置传参，不支持关键字传参；各实参类型依函数签名（见 04a/04b） |
+| `command` | `{command, <cmd_text: Str>}` | Int (0/1) | 以当前命令上下文环境执行 MC 命令。无文本输出 |
+| `selector` | `{selector, <selector_text: Str>}` | Str | 解析目标选择器，输出实体名字，以逗号分隔。无匹配返 `''` |
+| `score` | `{score, <target: Str>, <scoreboard: Str>}` | Int | 读记分板。`target` 为目标选择器（不支持虚拟实体），`'*'` = 执行者自身。不存在返 0 |
+| `ref` | `{ref, <type: int/bool/float/str>, <index: Int>}` | Raw | 读表单响应。`index` 为 -1 时读原始响应值，见 03 §4.5。仅表单回调可用 |
+| `func` | `{func, module.name(<*arg: expr>)}` | DirtyRaw | 调用内置接口。`module.name` 为字面标识符；只支持位置传参，不支持关键字传参；各实参类型依函数签名（见 04a/04b/04c） |
+
+> 类型标注使用 PascalCase（`Int` / `Bool` / `Float` / `Str`）；但 `{ref, <type>, <index>}` 的 `<type>` 是语言标记，仍写小写 `int` / `bool` / `float` / `str`。`int()`、`str()` 等转换函数也保持小写。
 
 求值结果类型符合标注即可——字面量、变量引用、拼接、嵌套内建表达式均合法：
 
@@ -51,10 +53,10 @@ str({func, maps.ptr_exist(mp, {func, object.ref('key')})})
 
 | 类别 | 运算符 | 返回 | 特性 |
 |------|--------|------|---------|
-| 算术 | `+` `-` `*` `/` | int/float | Python 原生语义 |
-| 比较 | `>` `<` `>=` `<=` `==` `!=` | bool | **不可连用**, `>` → `<` → `>=` → `<=` → `==` → `!=` |
-| 逻辑 | `and` `or` `not` `in` | 短路值/bool | Python 原生语义 |
-| 字符串 | `+`（拼接）、`*`（重复）、`in`（子串） | str/bool | `'a' + 'b'`→`'ab'`；`'ab' * 2`→`'abab'`；`'ba' in 'abab'`→`True` |
+| 算术 | `+` `-` `*` `/` | Int/Float | Python 原生语义 |
+| 比较 | `>` `<` `>=` `<=` `==` `!=` | Bool | **不可连用**, `>` → `<` → `>=` → `<=` → `==` → `!=` |
+| 逻辑 | `and` `or` `not` `in` | 短路值/Bool | Python 原生语义 |
+| 字符串 | `+`（拼接）、`*`（重复）、`in`（子串） | Str/Bool | `'a' + 'b'`→`'ab'`；`'ab' * 2`→`'abab'`；`'ba' in 'abab'`→`True` |
 
 ## 5. 语句
 
@@ -84,23 +86,23 @@ fi
 if <cond: expr>: | ... | elif <cond: expr>: | ... | else: | ... | fi
 ```
 
-**循环**——`<count>` 必须是 int，表示循环次数，传 float/bool 报错；≤0 则零次。循环变量为 0 起始索引，常写作 `_`：
+**循环**——`<count>` 必须是 Int，表示循环次数；≤0 则零次。循环变量为 0 起始索引，常写作 `_`：
 
 ```
-for var, <count: int>:
+for var, <count: Int>:
     ...
     continue
     break
 rof
 
-for var, <count: int>: | ... | continue | break | rof
+for var, <count: Int>: | ... | continue | break | rof
 ```
 
 ## 7. 错误处理
 
 无 `try/except`。三条替代路径：
 
-- **onerror 回调**：表单/事件注册时可附 `<onerror>` 参数。注入 `error`(str)
+- **onerror 回调**：表单/事件注册时可附 `<onerror>` 参数。注入 `error`(Str)
 - **`function.try`**：安全调用，返回指向 `(result, error_str)` 二元 tuple 的句柄。成功时 error 为空串，失败时 result 为 0
 - **`function.panic`**：主动抛恐慌，向上传播至 `function.try` 捕获
 
@@ -128,10 +130,10 @@ HPL 无注释语法——`//`、`#`、`/* */` 均不是注释符，写入即编�
 
 ```
 'utils/get_score_private(
-  target: str,
-  scoreboard: str,
-  as_str: bool,
-) -> int | str
+  target: Str,
+  scoreboard: Str,
+  as_str: Bool,
+) -> Int | Str
 
 该函数用于查找实体或虚拟实体在指定计分板下的分数
 '

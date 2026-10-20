@@ -125,7 +125,7 @@ class InferTests(unittest.TestCase):
     def test_wrong_argument_type(self):
         messages = self.messages(
             "x = {func, strings.replace('a', 1, 'b')}")
-        self.assertTrue(any('应为 str，实际是 int' in m for m in messages))
+        self.assertTrue(any('应为 Str，实际是 Int' in m for m in messages))
 
     def test_builtin_return_type_is_tracked_to_variable(self):
         source = (
@@ -134,7 +134,7 @@ class InferTests(unittest.TestCase):
             "return p\n"
         )
         messages = self.messages(source)
-        self.assertTrue(any('（entityId）应为 str，实际是 Ptr[str]' in m
+        self.assertTrue(any('（entityId）应为 Str，实际是 Ptr[Str]' in m
                             for m in messages), messages)
 
     def test_builtin_result_feeds_next_builtin(self):
@@ -147,7 +147,7 @@ class InferTests(unittest.TestCase):
 
     def test_function_call_first_argument_must_be_str(self):
         messages = self.messages('x = {func, function.call(1)}')
-        self.assertTrue(any('（funcName）应为 str，实际是 int' in m
+        self.assertTrue(any('（funcName）应为 Str，实际是 Int' in m
                             for m in messages), messages)
 
     def test_function_call_rest_args_and_return_are_any(self):
@@ -241,7 +241,7 @@ class FormLanguageTests(unittest.TestCase):
 
     def test_property_return_type(self):
         messages = self.messages('Title:\n  return 1\n')
-        self.assertTrue(any('该属性应返回 str' in m for m in messages), messages)
+        self.assertTrue(any('该属性应返回 Str' in m for m in messages), messages)
 
     def test_ref_not_allowed_in_property(self):
         messages = self.messages('Title:\n  return {ref, str, 0}\n')

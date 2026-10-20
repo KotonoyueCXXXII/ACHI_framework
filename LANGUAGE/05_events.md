@@ -29,7 +29,7 @@
 
 #### AddServerPlayerEvent — 玩家加入服务器
 
-`(id: str, isTransfer: bool, isReconnect: bool, uid: int)`
+`(id: Str, isTransfer: Bool, isReconnect: Bool, uid: Int)`
 
 - `isTransfer`: 是否切服进入（Apollo）
 - `isReconnect`: 是否断线重连（Apollo）
@@ -43,7 +43,7 @@
 
 #### PlayerIntendLeaveServerEvent — 玩家即将离开
 
-`(playerId: str)`
+`(playerId: Str)`
 
 > 此事件中玩家可执行指令、可被选择器选中——不受进出限制（实测）。
 
@@ -53,13 +53,13 @@
 
 #### ServerPlayerTryDestroyBlockEvent — 玩家尝试破坏方块
 
-`(playerId: str, x: int, y: int, z: int, face: int, fullName: str, auxData: int, dimensionId: int, cancel: bool, spawnResources: bool)`
+`(playerId: Str, x: Int, y: Int, z: Int, face: Int, fullName: Str, auxData: Int, dimensionId: Int, cancel: Bool, spawnResources: Bool)`
 
 - `spawnResources`: False 取消掉落物
 
 #### EntityPlaceBlockAfterServerEvent — 实体放置方块后
 
-`(entityId: str, x: int, y: int, z: int, fullName: str, auxData: int, dimensionId: int, face: int)`
+`(entityId: Str, x: Int, y: Int, z: Int, fullName: Str, auxData: Int, dimensionId: Int, face: Int)`
 
 > 此事件**不可取消**（无 `cancel`/`ret` 参数），仅用于监听已完成的放置。需要拦截请用 `ServerItemUseOnEvent`。
 
@@ -69,13 +69,13 @@
 
 #### ServerItemUseOnEvent — 玩家对方块使用物品（对准方块时的右键行为，与物品是否可放置，是否可使用无关）
 
-`(entityId: str, itemDict: dict, x: int, y: int, z: int, blockName: str, blockAuxValue: int, face: int, dimensionId: int, clickX: float, clickY: float, clickZ: float, ret: bool)`
+`(entityId: Str, itemDict: dict, x: Int, y: Int, z: Int, blockName: Str, blockAuxValue: Int, face: Int, dimensionId: Int, clickX: Float, clickY: Float, clickZ: Float, ret: Bool)`
 
 >  触发频率异常：手持非可放置物品长按方块时，事件每秒数百次触发（远超 20/s tick 基准）——回调必须保持轻量或加时间窗口限频；`ServerPlayerTryDestroyBlockEvent` 对照正常（每挖一次触发一次）。
 
 #### ServerItemTryUseEvent — 玩家尝试使用物品（右键行为，与物品本身是否可使用无关）
 
-`(playerId: str, itemDict: dict, cancel: bool)`
+`(playerId: Str, itemDict: dict, cancel: Bool)`
 
 > **注意**：一般情况下 `UseOn` 被广播后，`TryUse` 必然同时被广播（即拿着物品，对准方块右键时，两个事件都触发）；而单独广播`TryUse`时，`UseOn`不会被广播（没有对准方块时右键）。例外：**极少部分物品在玩家生存模式下仅触发 UseOn**（如火焰弹——其右键方块后只会触发UseOn事件）。双分支语义见官方备注：TryUse 不能取消"对方块使用"行为（生怪蛋/桶/打火石），取消须用 UseOn。
 ---
@@ -84,7 +84,7 @@
 
 #### ServerChatEvent — 玩家发送聊天消息
 
-`(username: str, playerId: str, message: str, cancel: bool, bChatById: bool, bForbid: bool, toPlayerIds: list[str], gameChatPrefix: str)`
+`(username: Str, playerId: Str, message: Str, cancel: Bool, bChatById: Bool, bForbid: Bool, toPlayerIds: list[Str], gameChatPrefix: Str)`
 
 - `username`: 玩家名称
 - `message`: 聊天消息内容
@@ -95,7 +95,7 @@
 
 #### GlobalCommandServerEvent — 全局命令执行
 
-`(entityId: str, command: str, blockPos: tuple, dimension: int, cancel: bool)`
+`(entityId: Str, command: Str, blockPos: tuple, dimension: Int, cancel: Bool)`
 
 - `entityId`: 执行者实体 ID（无此键则表示命令方块执行）
 - `command`: 将要执行的命令
@@ -122,7 +122,7 @@
 
 #### PlayerPermissionChangeServerEvent — 玩家权限变更
 
-`(causePlayerId: str, playerId: str, oldPermission: dict, newPermission: dict, changeCause: int, cancel: bool)`
+`(causePlayerId: Str, playerId: Str, oldPermission: dict, newPermission: dict, changeCause: Int, cancel: Bool)`
 
 - `causePlayerId`: 发起者实体 ID
 - `oldPermission` / `newPermission`: 权限字典。`permissionLevel` 为权限等级（0=访客, 1=成员, 2=管理员, 3=服主）；`abilities` 的键名官方为全小写——是 `opencontainers` 而非 `openContainer`
@@ -136,7 +136,7 @@
 
 #### DamageEvent — 实体受到伤害（护甲计算前）
 
-`(srcId: str, entityId: str, projectileId: str, damage: float, absorption: int, cause: str, knock: bool, ignite: bool)`
+`(srcId: Str, entityId: Str, projectileId: Str, damage: Float, absorption: Int, cause: Str, knock: Bool, ignite: Bool)`
 
 - `absorption`: 伤害吸收值
 - `knock`: 是否有击退
@@ -144,26 +144,26 @@
 
 #### ActorHurtServerEvent — 实体受伤（简化版）
 
-`(entityId: str, cause: str, damage: float, absorbedDamage: int)`
+`(entityId: Str, cause: Str, damage: Float, absorbedDamage: Int)`
 
 - `absorbedDamage`: 吸收的伤害
 
 #### ActuallyHurtServerEvent — 实体实际受伤（护甲/buff 计算后）
 
-`(srcId: str, entityId: str, projectileId: str, damage: float, cause: str, invulnerableTime: int, lastHurt: float)`
+`(srcId: Str, entityId: Str, projectileId: Str, damage: Float, cause: Str, invulnerableTime: Int, lastHurt: Float)`
 
 - `invulnerableTime`: 无敌时间（tick）
 - `lastHurt`: 上次受伤时间
 
 #### MobDieEvent — 实体死亡
 
-`(id: str, attacker: str, cause: str, customTag: str)`
+`(id: Str, attacker: Str, cause: Str, customTag: Str)`
 
 - `attacker`: 伤害来源实体 ID——**无击杀者（摔死/烧死/溺水等）时为 `'-1'`**（实测）
 
 #### PlayerDieEvent — 玩家死亡
 
-`(id: str, attacker: str, cause: str, customTag: str)`
+`(id: Str, attacker: Str, cause: Str, customTag: Str)`
 
 ---
 
@@ -171,7 +171,7 @@
 
 #### PlayerAttackEntityEvent — 玩家攻击实体
 
-`(playerId: str, victimId: str, damage: float, isValid: int, cancel: bool, isKnockBack: bool, isCrit: bool)`
+`(playerId: Str, victimId: Str, damage: Float, isValid: Int, cancel: Bool, isKnockBack: Bool, isCrit: Bool)`
 
 - `victimId`: 被攻击实体 ID
 - `isValid`: 是否有效攻击
@@ -184,14 +184,14 @@
 
 #### ActorAcquiredItemServerEvent — 玩家获得物品
 
-`(actor: str, secondaryActor: str, itemDict: dict, acquireMethod: int)`
+`(actor: Str, secondaryActor: Str, itemDict: dict, acquireMethod: Int)`
 
 - `secondaryActor`: 给予者实体 ID（无则空字符串）
 - `acquireMethod`: 获取方式（见 ItemAcquisitionMethod 枚举）
 
 #### PlayerDropItemServerEvent — 玩家丢弃物品
 
-`(playerId: str, itemEntityId: str)`
+`(playerId: Str, itemEntityId: Str)`
 
 - `itemEntityId`: 掉落物实体 ID
 
@@ -201,18 +201,18 @@
 
 #### PlayerStartFishingServerEvent — 玩家开始钓鱼（生成鱼钩）
 
-`(playerId: str, hookEntity: str, itemDict: dict, cancel: bool)`
+`(playerId: Str, hookEntity: Str, itemDict: dict, cancel: Bool)`
 
 #### PlayerFishingServerEvent — 钓鱼收杆（掉落物生成前）
 
-`(playerId: str, hookEntity: str, itemDict: dict, itemList: list[dict], itemChange: bool, cancel: bool)`
+`(playerId: Str, hookEntity: Str, itemDict: dict, itemList: list[dict], itemChange: Bool, cancel: Bool)`
 
 - `itemList`: 钓鱼掉落物品列表（可修改）
 - `itemChange`: 修改了 `itemList` 时需设为 True
 
 #### PlayerFishingAfterServerEvent — 钓鱼收杆后（掉落物已生成）
 
-`(playerId: str, hookEntity: str, itemDict: dict, itemList: list[dict], itemEntityIdList: list[str])`
+`(playerId: Str, hookEntity: Str, itemDict: dict, itemList: list[dict], itemEntityIdList: list[Str])`
 
 - `itemList`: 实际掉落的物品列表
 - `itemEntityIdList`: 掉落物实体 ID 列表
@@ -223,7 +223,7 @@
 
 #### ExplosionServerEvent — 发生爆炸
 
-`(blocks: list[[x,y,z,cancel],...], victims: list/None, sourceId: str/None, explodePos: list, dimensionId: int)`
+`(blocks: list[[x,y,z,cancel],...], victims: list/None, sourceId: Str/None, explodePos: list, dimensionId: Int)`
 
 - `blocks`: 被破坏方块坐标列表，每项 `[x, y, z, cancel]`——`cancel` 只控制该方块是否被破坏
 - `victims`: 受伤实体 ID 列表（爆炸创建者为 None 时此项也为 None）
@@ -238,14 +238,14 @@
 
 #### WillTeleportToServerEvent — 实体即将传送/切换维度
 
-`(entityId: str, cancel: bool, fromDimensionId: int, toDimensionId: int, fromX: int, fromY: int, fromZ: int, toX: int, toY: int, toZ: int, cause: str)`
+`(entityId: Str, cancel: Bool, fromDimensionId: Int, toDimensionId: Int, fromX: Int, fromY: Int, fromZ: Int, toX: Int, toY: Int, toZ: Int, cause: Str)`
 
 - `from*`: 传送前位置/维度；`to*`: 目标位置/维度
 - `cause`: 传送原因（EntityTeleportCause）
 
 #### PlayerTeleportEvent — 玩家传送
 
-`(id: str)`
+`(id: Str)`
 
 ---
 
@@ -253,11 +253,11 @@
 
 #### PlayerRespawnEvent — 玩家复活
 
-`(id: str)`
+`(id: Str)`
 
 #### PlayerRespawnFinishServerEvent — 玩家复活完毕
 
-`(playerId: str)`
+`(playerId: Str)`
 
 > `PlayerRespawnEvent` 在复活开始时触发；`PlayerRespawnFinishServerEvent` 在复活完成后触发，此时可安全操作玩家状态。
 
@@ -267,14 +267,14 @@
 
 #### SpawnProjectileServerEvent — 抛射物生成
 
-`(projectileId: str, projectileIdentifier: str, spawnerId: str)`
+`(projectileId: Str, projectileIdentifier: Str, spawnerId: Str)`
 
 - `projectileIdentifier`: 抛射物 identifier
 - `spawnerId`: 发射者实体 ID（无则为 `-1`）
 
 #### ProjectileDoHitEffectEvent — 抛射物碰撞
 
-`(id: str, hitTargetType: str, targetId: str, hitFace: int, x: float, y: float, z: float, blockPosX: int, blockPosY: int, blockPosZ: int, srcId: str, cancel: bool)`
+`(id: Str, hitTargetType: Str, targetId: Str, hitFace: Int, x: Float, y: Float, z: Float, blockPosX: Int, blockPosY: Int, blockPosZ: Int, srcId: Str, cancel: Bool)`
 
 - `id`: 抛射物 ID；`targetId`: 碰撞目标实体 ID
 - `hitTargetType`: `'ENTITY'` 或 `'BLOCK'`
@@ -289,7 +289,7 @@
 
 #### HealthChangeBeforeServerEvent — 生命值/最大生命值变化前
 
-`(entityId: str, from: float, to: float, byScript: bool, cancel: bool)`
+`(entityId: Str, from: Float, to: Float, byScript: Bool, cancel: Bool)`
 
 - `from`: 变化前的值
 - `to`: 变化后的值（cancel 时不生效但参数不变）
@@ -301,7 +301,7 @@
 
 #### ServerBlockUseEvent — 玩家右键新版自定义方块（tick 执行）
 
-`(playerId: str, blockName: str, aux: int, cancel: bool, x: int, y: int, z: int, clickX: float, clickY: float, clickZ: float, face: int, itemDict: dict, dimensionId: int)`
+`(playerId: Str, blockName: Str, aux: Int, cancel: Bool, x: Int, y: Int, z: Int, clickX: Float, clickY: Float, clickZ: Float, face: Int, itemDict: dict, dimensionId: Int)`
 
 > **性能注意**：此事件 tick 执行，效率敏感。
 

@@ -63,7 +63,7 @@ class CheckFixtureTests(unittest.TestCase):
         })
         text = self.rendered(report)
         self.assertIn('接口 mapz.new 不存在', text)
-        self.assertIn('应为 str，实际是 int', text)
+        self.assertIn('应为 Str，实际是 Int', text)
         self.assertIn("变量 'nope' 在使用前未赋值", text)
 
     def test_form_property_and_ref_errors(self):
@@ -79,7 +79,7 @@ class CheckFixtureTests(unittest.TestCase):
             '04_forms/form.hpl': header('Type:', '  long') + body,
         })
         text = self.rendered(report)
-        self.assertIn('该属性应返回 str', text)
+        self.assertIn('该属性应返回 Str', text)
         self.assertIn('索引越界（本表单共 2 个按钮）', text)
 
     def test_unknown_form_type(self):

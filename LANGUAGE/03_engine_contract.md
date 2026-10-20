@@ -15,7 +15,7 @@
 | 表单响应 | 玩家提交/关闭表单时 | 通过 `{ref, type, index}` 读取交互结果 | `customform onsubmit` `customform oncancel` |
 | 系统事件 | 引擎事件触发时 | `args`（map 句柄，事件参数字典） | `systemevent listen` |
 | 函数调用 | `function.call` 时 | `args`（tuple 句柄，调用参数列表） | `customfunction add` |
-| 错误回调 | 主回调执行异常时 | `error`（str）；事件额外注入 `args` | `onsubmit`/`oncancel`/`listen` 的 `<onerror>` |
+| 错误回调 | 主回调执行异常时 | `error`（Str）；事件额外注入 `args` | `onsubmit`/`oncancel`/`listen` 的 `<onerror>` |
 
 ---
 
@@ -321,7 +321,7 @@ customform oncancel <formName> <HPL_oncancel> [HPL_onerror]
 | `HPL_oncancel` | 表单关闭时 |
 | `HPL_onerror` | 回调代码执行出错时 |
 
-回调代码抛异常时自动执行 `HPL_onerror`，并注入 `error`（str）变量。
+回调代码抛异常时自动执行 `HPL_onerror`，并注入 `error`（Str）变量。
 
 ---
 
@@ -338,11 +338,11 @@ customform oncancel <formName> <HPL_oncancel> [HPL_onerror]
 |--------|------|------|
 | 模态表单 onsubmit | `{ref, <type>, <elementIndex>}` | `<type>` 填返回的数据类型, `<elementIndex>` 填**元素索引**，返回用户输入的值 |
 | 长表单 onsubmit | `{ref, bool, <buttonIndex>}` | `<buttonIndex>` 填**按钮索引**，返回指示是否点击了该按钮的布尔值。（仅计 `button`，跳过 `label`/`header`/`divider`） |
-| 长表单 onsubmit | `{ref, int, -1}` | 返回原始 int 值：被点击按钮的索引 |
-| 信息表单 onsubmit | `{ref, bool, -1}` | 返回原始 bool 值：`True`=`button1`（确定），`False`=`button2`（取消） |
+| 长表单 onsubmit | `{ref, int, -1}` | 返回原始 Int 值：被点击按钮的索引 |
+| 信息表单 onsubmit | `{ref, bool, -1}` | 返回原始 Bool 值：`True`=`button1`（确定），`False`=`button2`（取消） |
 | 信息表单 onsubmit | `{ref, bool, 1}` | 返回是否点击 `button1`（确定） |
 | 信息表单 onsubmit | `{ref, bool, 0}` | 返回是否点击 `button2`（取消） |
-| oncancel | `{ref, int, -1}` | 返回原始 int 值：`0`=手动关闭, `1`=玩家正忙, `2`=退出游戏 |
+| oncancel | `{ref, int, -1}` | 返回原始 Int 值：`0`=手动关闭, `1`=玩家正忙, `2`=退出游戏 |
 | oncancel | `{ref, bool, 0}` | 返回是否手动关闭 |
 | oncancel | `{ref, bool, 1}` | 返回是否因正忙而关闭 |
 | oncancel | `{ref, bool, 2}` | 返回是否因退出游戏而关闭 |
@@ -357,6 +357,8 @@ customform oncancel <formName> <HPL_oncancel> [HPL_onerror]
 | dropdown | `int` | 选中选项的索引 |
 | slider | `float` | 滑块当前刻度值 |
 | stepslider | `int` | 选中步进项的索引 |
+
+> `type` 是 `{ref, ...}` 的语言标记，固定写小写；类型标注才使用 `Str` / `Bool` / `Int` / `Float`。
 
 ---
 
@@ -432,9 +434,9 @@ systemevent query <listener>
 | `event` | 引擎事件标识符。如 `ServerChatEvent`、`AddServerPlayerEvent` 等 |
 | `listener` | 侦听器唯一标识名。用于后续 `query` / `destroy` |
 | `HPL_event` | 事件处理代码。引擎通过 `args` 变量（map 句柄）注入事件参数字典 |
-| `HPL_onerror` | 异常降级代码。注入 `error`（str）和 `args`（map 句柄） |
+| `HPL_onerror` | 异常降级代码。注入 `error`（Str）和 `args`（map 句柄） |
 
-**`args` 变量**是事件参数字典（map 句柄），其键名和含义取决于具体事件类型。基本类型参数（int/bool/float/str）用 `maps.get(args, '键')` 直接取值；非基本类型参数（list、tuple 等容器）必须用 `maps.ptr_get` 先拿到句柄再操作。**系统事件中读取数据走 `args`，不是 `ref`**。
+**`args` 变量**是事件参数字典（map 句柄），其键名和含义取决于具体事件类型。基本类型参数（Int/Bool/Float/Str）用 `maps.get(args, '键')` 直接取值；非基本类型参数（list、tuple 等容器）必须用 `maps.ptr_get` 先拿到句柄再操作。**系统事件中读取数据走 `args`，不是 `ref`**。
 
 **执行规则**：
 
@@ -481,8 +483,8 @@ customfunction remove <name>
 | 入口 | 语法 | 传参方式 |
 |------|------|---------|
 | 指令 | `customfunction call @s ~ ~ ~ "func"` | `<executor>` 为代码执行者（最多一名实体）。函数名含 `/` 时必须引号（同上） |
-| HPL 代码内 | `{func, function.call('func', *args)}` | 把所有参数包装为 `tuple` 并注入 `args` 变量 (tuple 句柄) |
-| | `{func, function.try('func', *args)}` | 同上。返回指向 `(result: any, error: str)` 二元 tuple 的句柄 |
+| HPL 代码内 | `{func, function.call('func', *args)}` | 把所有实参原样放入 `tuple` 并注入 `args`；句柄以 int 形式存入 |
+| | `{func, function.try('func', *args)}` | 同上。返回指向 `(result: DirtyRaw, error: Str)` 二元 tuple 的句柄 |
 
 ### 其他子命令
 

@@ -5,8 +5,9 @@
     Project.default()          # 从当前工作目录向上找含 01_init/ 的项目根
     Project.at(tmp_path)       # 测试或外部工具可指向任意目录
 
-构建状态（``build_count`` / ``registry.json``）统一放在 ``<项目根>/.achi/`` 下，
-与源码、产物分开；代码目录不再承载任何构建数据。
+构建状态与临时文件统一放在 ``<项目根>/.data/`` 下：
+``build_count`` / ``registry.json`` 是构建状态，``tmp/`` 给测试和以后的一次性文件用。
+代码目录不再承载任何构建数据。
 
 ``iter_sources()`` 的返回顺序与旧版 ``iter_hpl()`` 一致：按相对路径排序。
 """
@@ -75,9 +76,14 @@ class Project:
         return self.root.joinpath(*parts)
 
     @property
-    def state_dir(self) -> Path:
-        """构建状态目录：``<项目根>/.achi``。"""
-        return self.join('.achi')
+    def data_dir(self) -> Path:
+        """数据目录：``<项目根>/.data``（构建状态与临时文件）。"""
+        return self.join('.data')
+
+    @property
+    def temp_dir(self) -> Path:
+        """临时文件目录：``<项目根>/.data/tmp``。"""
+        return self.data_dir / 'tmp'
 
     @property
     def install_path(self) -> Path:
@@ -89,11 +95,11 @@ class Project:
 
     @property
     def registry_path(self) -> Path:
-        return self.state_dir / 'registry.json'
+        return self.data_dir / 'registry.json'
 
     @property
     def counter_path(self) -> Path:
-        return self.state_dir / 'build_count'
+        return self.data_dir / 'build_count'
 
     def source_dir(self, subdir: str) -> Path:
         return self.join(subdir)

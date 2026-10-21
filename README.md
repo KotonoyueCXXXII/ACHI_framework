@@ -62,7 +62,7 @@ ACHI_framework/
 ├── pyproject.toml           ← 工程配置（console script / pyright）
 ├── uv.lock
 ├── .venv/                   ← 虚拟环境（uv sync 生成）
-├── .achi/                    ← 构建状态（build_count / registry.json）
+├── .data/                    ← 构建状态与临时文件（build_count / registry.json / tmp）
 ├── EVENTS/                  ← 服务端事件源文档
 ├── LANGUAGE/                ← HPL 语言与 API 参考
 ├── FRAMEWORK_FIELDS.md      ← 框架字段与表单 DSL
@@ -70,7 +70,7 @@ ACHI_framework/
 └── README.md
 ```
 
-根目录放 HPL 源码、文档、构建产物与工程配置；实现收在 `src/achi/`，测试在 `tests/`，构建状态在 `.achi/`，虚拟环境由 `uv sync` 建在 `.venv/`。
+根目录放 HPL 源码、文档、构建产物与工程配置；实现收在 `src/achi/`，测试在 `tests/`，构建状态与临时文件统一收在 `.data/`，虚拟环境由 `uv sync` 建在 `.venv/`。
 
 ## 源文件规则
 
@@ -179,7 +179,7 @@ uv run achi build --no-check-types
 产物：
 
 - `install.mcfunction`：注册全部函数、事件和表单
-- `uninstall.mcfunction`：按 `.achi/registry.json` 清理历史注册项
+- `uninstall.mcfunction`：按 `.data/registry.json` 清理历史注册项
 
 构建顺序固定为 init → 事件 → 函数 → 表单 → init 调用。`install.mcfunction` 与 `uninstall.mcfunction` 由 `tests/golden/` 的黄金产物逐字节锁定；改名 Achi 时已同步重新生成基线。
 

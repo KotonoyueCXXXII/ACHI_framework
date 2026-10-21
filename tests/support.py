@@ -16,12 +16,12 @@ from achi.paths import Project
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = Path(__file__).resolve().parent / 'golden'
-TEMP_ROOT = ROOT / '.test-tmp'
+TEMP_ROOT = ROOT / '.data' / 'tmp'
 SOURCE_DIRS = ('01_init', '02_events', '03_functions', '04_forms')
 
 
 def _cleanup_temp_root() -> None:
-    """测试结束后移除空的临时根，别在仓库里留空目录。"""
+    """测试结束后移除空的 ``.data/tmp``，构建状态仍留在 ``.data/``。"""
     try:
         TEMP_ROOT.rmdir()
     except OSError:
@@ -37,7 +37,7 @@ class WorkspaceTemp:
     """与 ``TemporaryDirectory`` 同名接口，但用普通 mkdir 创建。
 
     DSH 沙箱下 ``tempfile`` 创建的目录不可再写入，因此测试临时目录统一
-    放在仓库内的 ``.test-tmp/``（已在 .gitignore 中忽略）。
+    放在仓库内的 ``.data/tmp/``（随 ``.data/`` 一起忽略）。
     """
 
     def __init__(self, path: Path):

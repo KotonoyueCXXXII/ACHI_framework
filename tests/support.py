@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import itertools
 import os
 import re
@@ -17,6 +18,17 @@ ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = Path(__file__).resolve().parent / 'golden'
 TEMP_ROOT = ROOT / '.test-tmp'
 SOURCE_DIRS = ('01_init', '02_events', '03_functions', '04_forms')
+
+
+def _cleanup_temp_root() -> None:
+    """测试结束后移除空的临时根，别在仓库里留空目录。"""
+    try:
+        TEMP_ROOT.rmdir()
+    except OSError:
+        pass
+
+
+atexit.register(_cleanup_temp_root)
 
 _SEQUENCE = itertools.count()
 

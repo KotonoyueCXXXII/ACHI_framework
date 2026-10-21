@@ -1,7 +1,7 @@
 /*
 框架初始化：建立世界级数据根 hpl_storage。
 
-由 hpl build 生成的 customfunction call 在导入时调用一次，
+由 achi build 生成的 customfunction call 在导入时调用一次，
 执行上下文由该指令提供（executor = 最近的玩家）。
 
 Args:
@@ -26,6 +26,6 @@ else:
 fi
 
 // 导入提示 + 打开示例表单（空服时命令无处执行，属预期行为）
-_ = {command, 'tellraw @a {"rawtext":[{"text":"§a[HPL] 框架已安装，示例表单将在稍后打开"}]}'}
+_ = {command, 'tellraw @a {"rawtext":[{"text":"§a[Achi] 框架已安装，示例表单将在稍后打开"}]}'}
 _ = {func, gocmd(5, 'customform show @s ~ ~ ~ @s "root"')}
 return True

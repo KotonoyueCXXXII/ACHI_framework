@@ -2,7 +2,7 @@
 
 > 状态：**评估报告，不是规范**。本报告不修改 `LANGUAGE/`、代码或构建行为，只评估现状、方案与影响，供决策使用。
 > 评估对象：HPL 文档标注类型 `Raw` / `Any` / `Ptr` 与自定义函数签名。
-> 相关实现：[scripts/lang/types.py](scripts/lang/types.py)、[scripts/lang/infer.py](scripts/lang/infer.py)、[scripts/api.py](scripts/api.py)。
+> 相关实现：[src/achi/lang/types.py](src/achi/lang/types.py)、[src/achi/lang/infer.py](src/achi/lang/infer.py)、[src/achi/api.py](src/achi/api.py)。
 
 ## 1. 结论摘要
 
@@ -211,10 +211,10 @@ Signature:
 
 需要改动：
 
-- `scripts/lang/types.py`：新增 `DIRTY_RAW`、`DirtyRaw` 解析、兼容矩阵
-- `scripts/lang/infer.py`：`function.call` 无签名返回 `Any`；`tuple.get(args, i)` 特判；`int()` 转换规则
-- `scripts/tests/`：新增兼容矩阵、签名、`function.call`、`tuple.get` 用例
-- `scripts/api.py`：文档改动后自动生效，无需解析器改动（除非新增 `DirtyRaw` 类型名）
+- `src/achi/lang/types.py`：新增 `DIRTY_RAW`、`DirtyRaw` 解析、兼容矩阵
+- `src/achi/lang/infer.py`：`function.call` 无签名返回 `Any`；`tuple.get(args, i)` 特判；`int()` 转换规则
+- `tests/`：新增兼容矩阵、签名、`function.call`、`tuple.get` 用例
+- `src/achi/api.py`：文档改动后自动生效，无需解析器改动（除非新增 `DirtyRaw` 类型名）
 
 新增可检出的错误类型：
 

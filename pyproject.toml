@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "achi-framework"
+version = "0.2.0"
+description = "Achi：在 IDE 中编写 HPL，构建为 install.mcfunction"
+readme = { text = "Achi 框架的构建与静态检查工具", content-type = "text/markdown" }
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+achi = "achi.cli.main:main"
+
+# src 布局：实现代码在 src/achi/，测试与 HPL 项目源码留在仓库根。
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pyright]
+include = ["src", "tests"]
+exclude = ["**/__pycache__", "tests/golden"]
+extraPaths = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"

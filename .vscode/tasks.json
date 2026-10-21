@@ -2,9 +2,9 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "HPL: 构建 install.mcfunction",
+            "label": "Achi: 构建 install.mcfunction",
             "type": "shell",
-            "command": "uv run --directory scripts hpl build",
+            "command": "uv run achi build",
             "group": { "kind": "build", "isDefault": true },
             "problemMatcher": {
                 "owner": "hpl-check",
@@ -20,9 +20,9 @@
             }
         },
         {
-            "label": "HPL: 静态检查",
+            "label": "Achi: 静态检查",
             "type": "shell",
-            "command": "uv run --directory scripts hpl check",
+            "command": "uv run achi check",
             "problemMatcher": {
                 "owner": "hpl-check",
                 "fileLocation": ["relative", "${workspaceFolder}"],
@@ -37,9 +37,9 @@
             }
         },
         {
-            "label": "HPL: 运行测试",
+            "label": "Achi: 运行测试",
             "type": "shell",
-            "command": "uv run --directory scripts hpl test",
+            "command": "uv run achi test",
             "group": { "kind": "test", "isDefault": true },
             "problemMatcher": []
         }

@@ -54,7 +54,7 @@ Dropdown:
 
 Toggle:
   Text:
-    return '带 §b[HPL] §r前缀'
+    return '带 §b[Achi] §r前缀'
   Default:
     return True
   OnSubmit:
@@ -62,7 +62,7 @@ Toggle:
     withPrefix = {ref, bool, 2}
     head = '§7'
     if withPrefix:
-      head = '§b[HPL] §r'
+      head = '§b[Achi] §r'
     fi
 
 Slider:

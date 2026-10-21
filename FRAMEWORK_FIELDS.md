@@ -1,6 +1,6 @@
 # 框架字段参考
 
-> 本文只说明 HPL 框架自己定义的字段：文件头元数据与表单缩进文档。HPL 语法、API 语义见 [LANGUAGE/](LANGUAGE/)。
+> 本文只说明 Achi 自己定义的字段：文件头元数据与表单缩进文档。HPL 语法、API 语义见 [LANGUAGE/](LANGUAGE/)。
 
 ## 1. 文件头元数据
 

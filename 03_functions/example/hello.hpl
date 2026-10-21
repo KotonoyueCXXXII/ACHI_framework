@@ -10,7 +10,7 @@ Returns:
 playerId = {func, command.get_executor()}
 name = {func, object.deref({func, entity.GetName(playerId)})}
 
-cmd = 'tellraw @s {"rawtext":[{"text":"§a[HPL] Hello, ' + name + '!"}]}'
+cmd = 'tellraw @s {"rawtext":[{"text":"§a[Achi] Hello, ' + name + '!"}]}'
 _ = {func, world.SetCommand(cmd, playerId)}
 
 _ = {func, world.SetCommand('customform show @s ~ ~ ~ @s "root"', playerId)}

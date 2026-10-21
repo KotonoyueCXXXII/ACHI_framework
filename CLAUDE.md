@@ -16,7 +16,7 @@
 | 框架字段（文件头 / 表单 DSL / 回调字段） | [FRAMEWORK_FIELDS.md](FRAMEWORK_FIELDS.md) |
 | 常用模式（驱动器 / 队列 / 自驱 / 存储 / 运行时建表） | [LANGUAGE/06_常用模式.md](LANGUAGE/06_常用模式.md) |
 | 写码与审查逐句自检 | [LANGUAGE/07_审查清单.md](LANGUAGE/07_审查清单.md) |
-| 框架 Python 实现与测试 | [scripts](scripts) · console script `hpl`（`build` / `check` / `test`） |
+| 框架 Python 实现与测试 | [src/achi](src/achi) · [tests](tests) · console script `achi`（`build` / `check` / `test`） |
 
 权威依据 = `LANGUAGE/`（01–07）**加 `EVENTS/`（官方服务端事件源文档）**。未在其中记载的事件、参数、标识符，一律先查证再写，不许臆造；查不到就问用户。
 

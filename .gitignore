@@ -1,15 +1,14 @@
 .venv/
 __pycache__/
-.build_count
-.build_registry.json
+.achi/
 install.mcfunction
 uninstall.mcfunction
 
-# events.py reimport 的临时克隆（正常会自动清理，此处兜底）
-hpl-mcp-*/
-
 # unittest 临时目录
 .test-tmp/
+
+# uv 的工程内缓存（沙箱环境下 UV_CACHE_DIR 指向这里）
+.uv-cache/
 
 # Python 静态检查缓存
 .pyright/

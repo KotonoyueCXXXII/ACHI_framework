@@ -1,0 +1,24 @@
+# Achi - 卸载脚本
+# 生成自 achi build 编译 #1 @ 2026-10-20 00:32:23
+
+tellraw @a {"rawtext":[{"text":"§e--------------------\n§c正在卸载 §6Achi §c脚本文件……\n§e--------------------"}]}
+
+# ── 销毁所有系统事件 ──
+systemevent destroy autosave
+systemevent destroy log_sender
+systemevent destroy tick_driver
+
+# ── 移除所有自定义函数 ──
+customfunction remove "example/hello"
+customfunction remove "example/welcome"
+customfunction remove "init/main"
+customfunction remove "util/escapeCmd"
+customfunction remove "util/logEnqueue"
+customfunction remove "util/showError"
+customfunction remove "util/whenExecutable"
+
+# ── 移除所有表单 ──
+customform remove "modal"
+customform remove "root"
+
+tellraw @a {"rawtext":[{"text":"§a--------------------\n§aAchi 脚本文件已卸载完成。\n§e--------------------"}]}

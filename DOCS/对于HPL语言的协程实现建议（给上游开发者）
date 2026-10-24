@@ -1,0 +1,3 @@
+await time as tick:
+    return tick == 5
+end

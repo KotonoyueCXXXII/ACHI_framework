@@ -2,9 +2,11 @@
 
 > 本层讲 HPL 这门语言自身的语法与语义。不与 Python 经验互推——块界定、字符串、运算求值均为独立规定。
 
+---
+
 ## 1. 概述
 
-HPL 是嵌入 Minecraft 网易版的动态命令式 DSL，源码以字符串形式嵌入指令参数，由 form_script 栈式 VM 解析执行。
+HPL 是嵌入 Minecraft 网易版的动态 DSL，源码依靠斜杠命令写入存档，由 form_script 栈式 VM 解析执行。
 
 ## 2. 数据类型
 
@@ -110,10 +112,31 @@ for var, <count: Int>: | ... | continue | break | rof
 r = {func, function.try('riskyFunc', *args)}
 val = {func, tuple.get(r, 0)}
 err = {func, tuple.get(r, 1)}
-if err != '':
-    _ = {command, 'say \"Failed: ' + err + '\"'}
-fi
 ```
+
+**`error` 形态**：多行文本
+
+```
+Runtime Error in Condition.
+
+- Error -
+panic: 单引号: it's broken
+
+- Condition -
+if {ref, bool, 0}:
+
+- Code -
+_ = {func, function.panic('单引号: it\'s broken')}
+```
+
+| 段 | 内容 |
+|---|---|
+| 首行 | 摘要：`Runtime Error.`；条件求值出错时为 `Runtime Error in Condition.` |
+| `- Error -` | 异常类型与消息，如 `panic: <msg>` |
+| `- Condition -` | 出错的条件行，仅条件求值出错时出现 |
+| `- Code -` | 出错的代码行 |
+
+所以把 `error` 交给聊天栏或表单之前，要按多行文本处理（换行、引号、花括号都得转义）。
 
 ## 8. 注释
 
@@ -133,7 +156,7 @@ HPL 无注释语法——`//`、`#`、`/* */` 均不是注释符，写入即编�
   target: Str,
   scoreboard: Str,
   as_str: Bool,
-) -> Int | Str
+) -> Int / Str
 
 该函数用于查找实体或虚拟实体在指定计分板下的分数
 '

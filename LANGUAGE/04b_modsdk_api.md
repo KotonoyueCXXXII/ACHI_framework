@@ -1,6 +1,19 @@
 # 04b — ModSDK API
 
-> 需 Minecraft 运行时的引擎 API。Python API 见 04a_python_api.md，内部接口见 04c_internal_api.md。
+> 需 Minecraft 运行时的引擎 API。
+
+## ModSDK API 模块
+
+> 未列入本表的返回结构在签名处保持 `Ptr[Map]` / `Ptr[Slice]`，具体字段以描述列为准。
+
+| 模块 | 说明 |
+|------|------|
+| `block` | 方块与容器操作 |
+| `entity` | 实体操作 |
+| `general` | 通用引擎接口 |
+| `item` | 物品操作 |
+| `player` | 玩家操作 |
+| `world` | 世界与实体管理 |
 
 **阅读约定**
 
@@ -150,19 +163,6 @@
   }
 }
 ```
-
-> 未列入本表的返回结构在签名处保持 `Ptr[Map]` / `Ptr[Slice]`，具体字段以描述列为准。
-
-## 模块索引
-
-| 模块 | 说明 |
-|------|------|
-| `block` | 方块与容器操作 |
-| `entity` | 实体操作 |
-| `general` | 通用引擎接口 |
-| `item` | 物品操作 |
-| `player` | 玩家操作 |
-| `world` | 世界与实体管理 |
 
 ---
 

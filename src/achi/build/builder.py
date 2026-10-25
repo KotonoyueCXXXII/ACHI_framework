@@ -28,6 +28,25 @@ from achi.text import compress, escape_command, strip_comments
 
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 
+# 事件回调的默认 onerror（07 §1 模板）：出错时把事件名、侦听器名和 error 打到聊天栏。
+# 事件回调不写错误输出就完全静默，因此由构建统一补上；表单走 OnError: 字段。
+EVENT_ONERROR_TEMPLATE = (
+    "_ = {func, command.fast_set('@p', True)}\n"
+    "cmd = 'tellraw @a {\"rawtext\":[{\"text\":\"§4EVENT - LISTENER\\\\n§c' + error + '\"}]}'\n"
+    "_ = {command, cmd}\n"
+    "return True"
+)
+
+
+def _event_onerror(mc_event: str, listener: str) -> str:
+    """生成事件的默认 onerror 文本（已转义并压缩）。"""
+    body = (
+        EVENT_ONERROR_TEMPLATE
+        .replace('EVENT', mc_event)
+        .replace('LISTENER', listener)
+    )
+    return compress(escape_command(body))
+
 
 @dataclass(frozen=True, slots=True)
 class BuildInfo:
@@ -109,7 +128,8 @@ def process_events(manifest: Manifest) -> list[str]:
         parts.append(f'systemevent destroy {name}')
         parts.append(
             f'systemevent listen {mc_event} {name} '
-            f'"{compress(escape_command(body))}"')
+            f'"{compress(escape_command(body))}" '
+            f'"{_event_onerror(mc_event, name)}"')
     return parts
 
 

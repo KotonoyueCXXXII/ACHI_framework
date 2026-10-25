@@ -1,0 +1,6 @@
+/* 只作用于 Markdown 预览（由 .vscode/settings.json 的 markdown.styles 引入）
+   必须放在工作区内，VS Code 不允许加载工作区以外的样式文件。
+   颜色取 One Dark Pro 自带的亮色 #d7dae0：比纯白柔和，又明显亮于正文灰 #abb2bf。 */
+strong, b {
+	color: #d7dae0 !important;
+}

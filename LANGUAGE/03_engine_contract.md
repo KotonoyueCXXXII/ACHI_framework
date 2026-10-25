@@ -1,6 +1,6 @@
 # 03 — 引擎契约层
 
-> 本层讲 HPL 与 MC/网易引擎的契约：触发源注册、表单构建、回调注入、命令面，以及 ModSDK / Internal API 的未命中约定。
+> 本层讲 HPL 与 MC/网易引擎的契约：触发源注册、表单构建、回调注入、命令面。
 > 不可从任何宿主推断，纯约定式。
 
 ---
@@ -108,8 +108,6 @@ MC 指令参数值含 `/` 时必须用双引号包裹（如 `customfunction add 
 6. `customform oncancel <formName> <HPL_oncancel> [HPL_onerror]`
 7. `customform save <name>`
 8. `customform show <executor> <pos> <player> <name>`
-
-> 本章是构建期静态流水线；形态在运行时才确定的表单（元素数量动态、临时表单）用制表器建（06 §6）。
 
 ---
 
@@ -396,7 +394,7 @@ customform close <player>
 | 子命令 | 效果 |
 |--------|------|
 | `save` | 序列化写入持久存储，重启后自动加载 |
-| `style` | 弹出动画速度（默认 `speed_25`，范围 `speed_00`~`speed_40`） |
+| `style` | 弹出动画速度（默认 `speed_25`，范围 `speed_00`~`speed_40`），玩家重进游戏失效 |
 | `close` | 强制关闭玩家当前所有表单 |
 
 ---
@@ -436,7 +434,7 @@ systemevent query <listener>
 | `HPL_event` | 事件处理代码。引擎通过 `args` 变量（map 句柄）注入事件参数字典 |
 | `HPL_onerror` | 异常降级代码。注入 `error`（Str）和 `args`（map 句柄） |
 
-**`args` 变量**是事件参数字典（map 句柄），其键名和含义取决于具体事件类型。基本类型参数（Int/Bool/Float/Str）用 `maps.get(args, '键')` 直接取值；非基本类型参数（list、tuple 等容器）必须用 `maps.ptr_get` 先拿到句柄再操作。**系统事件中读取数据走 `args`，不是 `ref`**。
+**`args` 变量**是事件参数字典（map 句柄），其键名和含义取决于具体事件类型。基本类型参数（Int/Bool/Float/Str）用 `maps.get(args, '键')` 直接取值；非基本类型参数（list、tuple 等容器）必须用 `maps.ptr_get` 先拿到句柄再操作。
 
 **执行规则**：
 

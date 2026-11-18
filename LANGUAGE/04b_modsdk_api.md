@@ -1,7 +1,7 @@
 # 04b — ModSDK API
 
-> ModSDK API 签名表，依赖 MC 运行时，签名表即穷举。接口描述以 ModSDK 官方信息为准，失败返回按描述列说明。用于实现业务逻辑。
-> 结构见 [04 公共约定](04_约定.md)，枚举定义见文末的枚举索引。
+> ModSDK API 签名表，依赖引擎，签名表即穷举。接口描述以 ModSDK 官方信息为准，失败时返回按描述列说明。用于实现业务逻辑。
+> 结构见 04 公共约定，枚举定义见文末的枚举索引。
 
 ## ModSDK API 模块
 
@@ -16,9 +16,9 @@
 
 ---
 
-<a id="general"></a>
-
 ## general
+
+> 注：本模块内所有事件相关的api均完全不可用。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
@@ -27,17 +27,13 @@
 | `NotifyToClient` | 发送事件到指定客户端。事件数据必须是句柄。 | `general.NotifyToClient(playerId: Str, eventName: Str, eventData: Ptr[Map]) -> Bool` |
 | `NotifyToMultiClients` | 发送事件到多个客户端。玩家ID列表必须是句柄，事件数据也须是句柄。 | `general.NotifyToMultiClients(playerIdList: Ptr[Slice[Str]], eventName: Str, eventData: Ptr[Map]) -> Bool` |
 | `GetMinecraftVersion` | 获取游戏版本。 | `general.GetMinecraftVersion() -> Ptr[Str]` |
-| `GetPlatform` | 获取运行平台。 | `general.GetPlatform() -> Ptr[Int]` |
+| `GetPlatform` | 获取运行平台码；Windows 下实测为 `0`，其它平台未实测。 | `general.GetPlatform() -> Ptr[Int]` |
 | `GetEngineNamespace` | 获取引擎命名空间。 | `general.GetEngineNamespace() -> Ptr[Str]` |
 | `GetEngineSystemName` | 获取引擎系统名称。 | `general.GetEngineSystemName() -> Ptr[Str]` |
 | `GetHostPlayerId` | 获取房主的实体 ID；房主未加入时返回指向 `None` 的句柄。 | `general.GetHostPlayerId() -> Ptr[Str]` |
-| `GetServerTickTime` | 获取服务端引擎上一帧的帧消耗时间（毫秒）。 | `general.GetServerTickTime() -> Ptr[Float]` |
-
-> 注：本模块内所有事件相关的api均完全不可用。
+| `GetServerTickTime` | 获取服务端引擎上一 tick 的耗时（毫秒）。 | `general.GetServerTickTime() -> Ptr[Float]` |
 
 ---
-
-<a id="world"></a>
 
 ## world
 
@@ -62,10 +58,10 @@
 | `IsEntityAlive` | 判断实体是否存在或加载。 | `world.IsEntityAlive(entityId: Str) -> Ptr[Bool]` |
 | `GetEngineActor` | 获取当前维度已加载的所有实体（不包含玩家）。 | `world.GetEngineActor() -> Ptr[Map]` |
 | `GetPlayerList` | 获取当前所有玩家的ID列表。 | `world.GetPlayerList() -> Ptr[Slice[Str]]` |
-| `GetEntitiesAround` | 获取指定实体周围的实体列表（可带过滤器）。 | `world.GetEntitiesAround(entityId: Str, radius: Int, filters: Ptr[Map]) -> Ptr[Slice[Str]]` |
+| `GetEntitiesAround` | 获取指定实体周围的实体列表（可带过滤器；`filters` 结构见 06a §2.3）。 | `world.GetEntitiesAround(entityId: Str, radius: Int, filters: Ptr[Map]) -> Ptr[Slice[Str]]` |
 | `GetEntitiesAroundByType` | 获取指定实体周围指定类型的实体列表。 | `world.GetEntitiesAroundByType(entityId: Str, radius: Int, entityType: Int) -> Ptr[Slice[Str]]` |
 | `GetEntitiesInSquareArea` | 获取两点包围盒内的所有实体。HPL 已省略引擎废弃首参 `entityId`。 | `world.GetEntitiesInSquareArea(startPos: Ptr[Tuple], endPos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Slice[Str]]` |
-| `getEntitiesOrBlockFromRay` | 从指定位置发出射线，返回按距离排序的命中信息列表。 | `world.getEntitiesOrBlockFromRay(dimensionId: Int, pos: Ptr[Tuple], rot: Ptr[Tuple], distance: Int = 16, isThrough: Bool = False, filterType: Int = 1) -> Ptr[Slice[Map[Str, Any]]]` |
+| `getEntitiesOrBlockFromRay` | 从指定位置沿 `direction` 方向发射射线，返回按距离升序的命中信息（结构见 04 约定）。`direction` 为方向单位向量；未命中时返回指向 None 的句柄。 | `world.getEntitiesOrBlockFromRay(dimensionId: Int, pos: Ptr[Tuple], direction: Ptr[Tuple], distance: Int = 16, isThrough: Bool = False, filterType: Int = 1) -> Ptr[Slice[Map[Str, Any]]]` |
 | `CanSee` | 检查一个实体是否能看见另一个实体。 | `world.CanSee(fromId: Str, targetId: Str, viewRange: Float = 8.0, onlySolid: Bool = True, angleX: Float = 180.0, angleY: Float = 180.0) -> Ptr[Bool]` |
 | `CreateExplosion` | 生成爆炸。 | `world.CreateExplosion(pos: Ptr[Tuple], radius: Int, fire: Bool, breaks: Bool, sourceId: Str, playerId: Str) -> Ptr[Bool]` |
 | `CreateExperienceOrb` | 创建经验球实体。 | `world.CreateExperienceOrb(entityId: Str, exp: Int, position: Ptr[Tuple], isSpecial: Bool) -> Ptr[Bool]` |
@@ -75,17 +71,17 @@
 | `IsChunkGenerated` | 检查指定区块是否已生成。 | `world.IsChunkGenerated(dimensionId: Int, chunkPos: Ptr[Tuple]) -> Ptr[Bool]` |
 | `GetLoadedChunks` | 获取维度内已加载区块的 (x, z) 坐标；维度不存在返回指向 `None` 的句柄。 | `world.GetLoadedChunks(dimension: Int) -> Ptr[Slice]` |
 | `GetChunkEntites` | 获取指定区块内的所有实体ID列表。 | `world.GetChunkEntites(dimension: Int, pos: Ptr[Tuple]) -> Ptr[Slice[Str]]` |
-| `GetChunkMaxPos` | 获取某区块最大点的坐标。失败返回指向 `None` 的句柄。 | `world.GetChunkMaxPos(chunkPos: Ptr[Tuple]) -> Ptr[Tuple]` |
-| `GetChunkMinPos` | 获取某区块最小点的坐标。失败返回指向 `None` 的句柄。 | `world.GetChunkMinPos(chunkPos: Ptr[Tuple]) -> Ptr[Tuple]` |
+| `GetChunkMaxPos` | 获取某区块最大点的坐标。失败时返回指向 `None` 的句柄。 | `world.GetChunkMaxPos(chunkPos: Ptr[Tuple]) -> Ptr[Tuple]` |
+| `GetChunkMinPos` | 获取某区块最小点的坐标。失败时返回指向 `None` 的句柄。 | `world.GetChunkMinPos(chunkPos: Ptr[Tuple]) -> Ptr[Tuple]` |
 | `GetChunkMobNum` | 获取指定区块内的怪物数量。 | `world.GetChunkMobNum(dimension: Int, chunkPos: Ptr[Tuple]) -> Ptr[Int]` |
 | `IsSlimeChunk` | 检查指定区块是否为史莱姆区块。 | `world.IsSlimeChunk(dimensionId: Int, chunkPos: Ptr[Tuple]) -> Ptr[Bool]` |
 | `GetTopBlockHeight` | 获取方块列最高非空气方块的高度；无方块返回指向 `-1` 的句柄，区块未加载返回指向 `None` 的句柄。 | `world.GetTopBlockHeight(pos: Ptr[Tuple[Int, Int]], dimension: Int = 0) -> Ptr[Int]` |
 | `GetBlockNew` | 获取指定位置的方块对象。 | `world.GetBlockNew(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
 | `GetLiquidBlock` | 获取液体方块信息（方块信息字典）。 | `world.GetLiquidBlock(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
 | `GetBlockLightLevel` | 获取指定方块位置的光照等级。 | `world.GetBlockLightLevel(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
-| `GetBlockClip` | 获取方块准心/弹射物命中检测用的裁剪包围盒。返回单盒或多盒结构。 | `world.GetBlockClip(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
-| `GetBlockCollision` | 获取方块碰撞箱的轴对齐包围盒（调用时快照）。返回 Map，可能为单盒或多盒结构。 | `world.GetBlockCollision(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
-| `CheckBlockToPos` | 检查两点间方块碰撞。返回 -1 获取失败 / 0 无方块 / 1 有方块。 | `world.CheckBlockToPos(fromPos: Ptr[Tuple], toPos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
+| `GetBlockClip` | 获取方块准心/弹射物命中检测用的裁剪包围盒（结构见 04 约定）。 | `world.GetBlockClip(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
+| `GetBlockCollision` | 获取方块碰撞箱的轴对齐包围盒（调用时快照；结构见 04 约定）。 | `world.GetBlockCollision(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
+| `CheckBlockToPos` | 检查两点间方块碰撞；返回 `-1`（获取失败）、`0`（无方块）、`1`（有方块）。 | `world.CheckBlockToPos(fromPos: Ptr[Tuple], toPos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
 | `MayPlace` | 检查是否可以在指定位置放置方块。 | `world.MayPlace(identifier: Str, blockPos: Ptr[Tuple], facing: Int, dimensionId: Int = 0) -> Ptr[Bool]` |
 | `MayPlaceOn` | 检查是否可以在指定方块上放置另一个方块。 | `world.MayPlaceOn(playerId: Str, identifier: Str, auxValue: Int, blockPos: Ptr[Tuple], facing: Int) -> Ptr[Bool]` |
 | `PlaceFeature` | 在指定位置放置一个地物。 | `world.PlaceFeature(featureName: Str, dimensionId: Int, pos: Ptr[Tuple]) -> Ptr[Bool]` |
@@ -99,17 +95,15 @@
 | `SetBiomeByPosList` | 批量设置多个位置的生物群系信息。 | `world.SetBiomeByPosList(posList: Ptr[Slice], biomeName: Str, dimId: Int) -> Ptr[Map]` |
 | `SetBiomeByVolume` | 设置长方体空间所属的生物群系信息。 | `world.SetBiomeByVolume(minPos: Ptr[Tuple], maxPos: Ptr[Tuple], biomeName: Str, dimId: Int) -> Ptr[Bool]` |
 | `SetBiomeInfo` | 设置群系天气相关参数。 | `world.SetBiomeInfo(biomeName: Str, snowAccumulation: Ptr[Tuple], temperature: Float, downfall: Float, isRain: Bool) -> Ptr[Bool]` |
-| `LocateStructureFeature` | 定位最近的结构，返回其 (x, z) 浮点坐标；失败返回指向 `None` 的句柄。 | `world.LocateStructureFeature(featureType: Int, dimensionId: Int, pos: Ptr[Tuple], useNewChunksOnly: Bool = False) -> Ptr[Tuple[Float, Float]]` |
-| `LocateNeteaseFeatureRule` | 定位最近的网易自定义特征规则分布坐标。定位失败返回指向 `None` 的句柄。 | `world.LocateNeteaseFeatureRule(ruleName: Str, dimensionId: Int, pos: Ptr[Tuple], mustBeInNewChunk: Bool = False) -> Ptr[Tuple]` |
-| `GetStructureSize` | 获取指定结构的尺寸。 | `world.GetStructureSize(structureName: Str) -> Ptr[Tuple[Int, Int, Int]]` |
+| `LocateStructureFeature` | 定位最近的结构，返回其 (x, z) 浮点坐标；失败时返回指向 `None` 的句柄。 | `world.LocateStructureFeature(featureType: Int, dimensionId: Int, pos: Ptr[Tuple], useNewChunksOnly: Bool = False) -> Ptr[Tuple[Float, Float]]` |
+| `LocateNeteaseFeatureRule` | 定位最近的网易自定义特征规则分布坐标；失败时返回指向 `None` 的句柄。 | `world.LocateNeteaseFeatureRule(ruleName: Str, dimensionId: Int, pos: Ptr[Tuple], mustBeInNewChunk: Bool = False) -> Ptr[Tuple]` |
+| `GetStructureSize` | 获取指定结构的长宽高；失败时返回指向 `None` 的句柄。 | `world.GetStructureSize(structureName: Str) -> Ptr[Tuple[Int, Int, Int]]` |
 | `MirrorDimension` | 复制原维度地形到目标维度。 | `world.MirrorDimension(fromId: Int, toId: Int) -> Ptr[Bool]` |
-| `CreateEntityAOI` | 注册感应区域，实体进入/离开时触发指定 customfunction 回调。 | `world.CreateEntityAOI(dimension: Int, name: Str, aabb: Ptr[Tuple], funcName: Str) -> Ptr[Bool]` |
+| `CreateEntityAOI` | 注册感应区域，实体进入/离开时触发指定 customfunction 回调；`args` 为 `AOIName` / `isEnter` / `entityId` / `identifier` / `entityType` / `dimension`，`pos` 仅进入时有。 | `world.CreateEntityAOI(dimension: Int, name: Str, aabb: Ptr[Tuple], funcName: Str) -> Ptr[Bool]` |
 | `DeleteEntityAOI` | 删除通过 CreateEntityAOI 注册的感应区域。 | `world.DeleteEntityAOI(dimension: Int, name: Str) -> Ptr[Bool]` |
-| `SetCommand` | 执行一条命令（非设置命令方块）。 | `world.SetCommand(cmdStr: Str, entityId: Str, showOutput: Bool = False) -> Ptr[Bool]` |
+| `SetCommand` | 执行一条命令（非设置命令方块）；执行失败返回 False。 | `world.SetCommand(cmdStr: Str, entityId: Str, showOutput: Bool = False) -> Ptr[Bool]` |
 
 ---
-
-<a id="entity"></a>
 
 ## entity
 
@@ -156,9 +150,9 @@
 | `SetEntityOwner` | 设置实体的拥有者。 | `entity.SetEntityOwner(entityId: Str, targetId: Str) -> Ptr[Bool]` |
 | `GetOwnerId` | 获取驯服生物的主人 ID；主人不存在时返回指向 `None` 的句柄。 | `entity.GetOwnerId(entityId: Str) -> Ptr[Str]` |
 | `GetSourceEntityId` | 获取抛射物的发射者实体 ID。 | `entity.GetSourceEntityId(entityId: Str) -> Ptr[Str]` |
-| `GetExtraData` | 获取实体的自定义数据（指定键）。返回该键对应的值（类型不定）。 | `entity.GetExtraData(entityId: Str, key: Str) -> Ptr` |
-| `GetWholeExtraData` | 获取实体的全部自定义数据；没有设置过数据时返回空字典，该空字典为临时新建的对象，不可修改。 | `entity.GetWholeExtraData(entityId: Str) -> Ptr[Map]` |
-| `SetExtraData` | 设置实体的自定义数据。`isPtr` 选择 `value` 的解释方式：`False` 时按 `Raw` 使用（传入句柄整数则存入该整数），`True` 时按 `Ptr` 使用（先解引用，再存入目标对象）。 | `entity.SetExtraData(entityId: Str, key: Str, value: Raw / Ptr, isPtr: Bool = False, autoSave: Bool = True) -> Ptr[Bool]` |
+| `GetExtraData` | 获取实体的自定义数据（指定键）。以句柄形式返回；找不到时返回指向 `None` 的句柄。 | `entity.GetExtraData(entityId: Str, key: Str) -> Ptr` |
+| `GetWholeExtraData` | 获取实体的全部自定义数据；没有设置过数据时返回空字典（不可修改）。 | `entity.GetWholeExtraData(entityId: Str) -> Ptr[Map]` |
+| `SetExtraData` | 设置实体的自定义数据（指定键）。`isPtr`：`False` 时参数按直接值解释，`True` 时参数按句柄解释；`autoSave` 为 `True` 时把该键序列化写入实体 NBT（游戏重启可用）。 | `entity.SetExtraData(entityId: Str, key: Str, value: Raw / Ptr, isPtr: Bool = False, autoSave: Bool = True) -> Ptr[Bool]` |
 | `SaveExtraData` | 保存实体的自定义数据。 | `entity.SaveExtraData(entityId: Str) -> Ptr[Bool]` |
 | `CleanExtraData` | 清除实体的自定义数据（指定键）。 | `entity.CleanExtraData(entityId: Str, key: Str) -> Ptr[Bool]` |
 | `GetEntityTags` | 获取实体的所有标签列表。 | `entity.GetEntityTags(entityId: Str) -> Ptr[Slice[Str]]` |
@@ -230,7 +224,7 @@
 | `GetEquItemModEnchant` | 获取装备物品的模组附魔信息。元素为二元组（自定义附魔 id, 等级）。 | `entity.GetEquItemModEnchant(playerId: Str, slotPos: Int) -> Ptr[Slice[Tuple[Str, Int]]]` |
 | `GetOrbExperience` | 获取经验球的经验值。 | `entity.GetOrbExperience(entityId: Str) -> Ptr[Int]` |
 | `SetOrbExperience` | 设置经验球的经验值。 | `entity.SetOrbExperience(entityId: Str, exp: Int) -> Ptr[Bool]` |
-| `GetTradeLevel` | 获取村民交易等级；失败时为 -1。 | `entity.GetTradeLevel(entityId: Str) -> Ptr[Int]` |
+| `GetTradeLevel` | 获取村民交易等级；失败时返回 -1。 | `entity.GetTradeLevel(entityId: Str) -> Ptr[Int]` |
 | `SetTradeLevel` | 设置村民交易等级。 | `entity.SetTradeLevel(entityId: Str, holderId: Int) -> Ptr[Bool]` |
 | `PromoteToIllagerCaptain` | 将实体提升为灾厄队长。 | `entity.PromoteToIllagerCaptain(entityId: Str) -> Ptr[Bool]` |
 | `IsIllagerCaptain` | 检查实体是否为灾厄队长。 | `entity.IsIllagerCaptain(entityId: Str) -> Ptr[Bool]` |
@@ -243,12 +237,10 @@
 | `HasComponent` | 检查实体是否拥有指定组件。 | `entity.HasComponent(entityId: Str, attrType: Int) -> Ptr[Bool]` |
 | `GetAllComponentsName` | 获取实体所有组件的名称列表。返回列表（字符串列表）。 | `entity.GetAllComponentsName(entityId: Str) -> Ptr[Slice[Str]]` |
 | `GetEntityLinksTag` | 获取实体链接标签（相连接实体信息）。 | `entity.GetEntityLinksTag(entityId: Str) -> Ptr[Map]` |
-| `GetEntityNBTTags` | 获取实体的 NBT 标签数据。返回映射（失败返回指向 `None` 的句柄）。 | `entity.GetEntityNBTTags(entityId: Str) -> Ptr[Map]` |
+| `GetEntityNBTTags` | 获取实体的 NBT 标签数据。返回映射；失败时返回指向 `None` 的句柄。 | `entity.GetEntityNBTTags(entityId: Str) -> Ptr[Map]` |
 | `GetEntitiesBySelector` | 按目标选择器获取实体列表；不需要参考实体时 `entityId` 可传 `'-1'`。 | `entity.GetEntitiesBySelector(entityId: Str, command: Str) -> Ptr[Slice[Str]]` |
 
 ---
-
-<a id="player"></a>
 
 ## player
 
@@ -294,7 +286,7 @@
 | `RemoveModEnchantToInvItem` | 移除背包物品的模组附魔。 | `player.RemoveModEnchantToInvItem(playerId: Str, slotPos: Int, modEnchantId: Str) -> Ptr[Bool]` |
 | `SetInvItemExchange` | 交换背包中的两个物品。 | `player.SetInvItemExchange(playerId: Str, pos1: Int, pos2: Int) -> Ptr[Bool]` |
 | `ChangePlayerItemTipsAndExtraId` | 修改玩家物品的提示文本和额外ID。 | `player.ChangePlayerItemTipsAndExtraId(playerId: Str, posType: Int, slotPos: Int, customTips: Str = '', extraId: Str = '') -> Ptr[Bool]` |
-| `GetSelectSlotId` | 获取玩家当前选中的快捷栏槽位 ID。错误时返回 -1。 | `player.GetSelectSlotId(playerId: Str) -> Ptr[Int]` |
+| `GetSelectSlotId` | 获取玩家当前选中的快捷栏槽位 ID。失败时返回 -1。 | `player.GetSelectSlotId(playerId: Str) -> Ptr[Int]` |
 | `ChangeSelectSlot` | 改变玩家当前选中的快捷栏槽位。 | `player.ChangeSelectSlot(playerId: Str, slot: Int) -> Ptr[Bool]` |
 | `GetPlayerIsFishing` | 检查玩家是否正在钓鱼。 | `player.GetPlayerIsFishing(playerId: Str) -> Ptr[Bool]` |
 | `GetPlayerFishHookEntity` | 获取玩家当前钓鱼时鱼漂的实体 ID；未钓鱼时返回指向 `None` 的句柄。 | `player.GetPlayerFishHookEntity(playerId: Str) -> Ptr[Str]` |
@@ -303,9 +295,18 @@
 
 ---
 
-<a id="block"></a>
-
 ## block
+
+> 注：block 模块多数接口的 `playerId` 是引擎废弃的组件归属参数，类型为 `Str`，传 `'-1'` 即可；仅 `GetEnderChestItem` 的 `playerId` 有实际意义。
+>
+> 方块类接口的坐标一律传整数元组。同一 `Ptr[Tuple]` 签名下 Float 的行为不统一（实测）：
+> - 向零截断：`world.GetBlockNew`、`world.GetBlockClip`、`world.GetBlockCollision`
+> - 按 floor 落块：`block.GetBlockStates`、`world.GetBlockLightLevel`、`block.GetBlockPoweredState`、`world.GetBiomeName`
+> - 返回失败值：`block.GetContainerItem`、`block.GetContainerSize`、`block.GetChestBoxSize`（指向 `None` / `-1` 的句柄）
+>
+> 告示牌接口实测使用 `minecraft:standing_sign`；`minecraft:oak_sign` 未生效。
+>
+> 方块状态键清单见 [Microsoft Block States List](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockstateslist)；文档中的连写名称需改为下划线，如 `buttonPressedBit` → `"button_pressed_bit"`。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
@@ -318,11 +319,11 @@
 | `GetBlockEntityData` | 获取方块实体的数据。 | `block.GetBlockEntityData(dimension: Int, pos: Ptr[Tuple]) -> Ptr[Map]` |
 | `GetBlockTileEntityWholeCustomData` | 获取方块实体的全部自定义数据。 | `block.GetBlockTileEntityWholeCustomData(playerId: Str, pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
 | `GetBlockTileEntityCustomData` | 获取方块实体指定键的自定义数据；类型不定，不存在返回指向 `None` 的句柄。 | `block.GetBlockTileEntityCustomData(playerId: Str, pos: Ptr[Tuple], key: Str, dimensionId: Int = -1) -> Ptr` |
-| `GetContainerSize` | 获取容器的槽位总数。返回整数（容量大小，失败为 -1）。 | `block.GetContainerSize(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
+| `GetContainerSize` | 获取容器的槽位总数，返回整数；失败时返回 -1。 | `block.GetContainerSize(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
 | `GetContainerItem` | 获取容器指定槽位的物品。 | `block.GetContainerItem(pos: Ptr[Tuple], slotPos: Int, dimensionId: Int = -1, getUserData: Bool = False) -> Ptr[Map]` |
 | `GetInputSlotItem` | 获取工作台、熔炉等容器的输入槽物品。 | `block.GetInputSlotItem(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
 | `GetOutputSlotItem` | 获取熔炉、高炉等容器的输出槽物品。 | `block.GetOutputSlotItem(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Map]` |
-| `GetChestBoxSize` | 获取箱子的槽位总数（容量）。返回整数（容量大小，失败为 -1）。 | `block.GetChestBoxSize(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
+| `GetChestBoxSize` | 获取箱子的槽位总数（容量），返回整数；失败时返回 -1。 | `block.GetChestBoxSize(pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
 | `GetChestPairedPosition` | 获取双联箱子的配对箱子坐标。无配对返回指向 `None` 的句柄。 | `block.GetChestPairedPosition(playerId: Str, pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Tuple]` |
 | `SetChestBoxItemExchange` | 交换箱子中的两个物品。 | `block.SetChestBoxItemExchange(playerId: Str, pos: Ptr[Tuple], slotPos1: Int, slotPos2: Int) -> Ptr[Bool]` |
 | `GetEnderChestItem` | 获取末影箱指定槽位的物品（每个玩家独立）。 | `block.GetEnderChestItem(playerId: Str, slotPos: Int, getUserData: Bool = False) -> Ptr[Map]` |
@@ -330,27 +331,13 @@
 | `GetSignBlockText` | 获取告示牌上的文字。 | `block.GetSignBlockText(pos: Ptr[Tuple], dimensionId: Int = -1, side: Int = 0) -> Ptr[Str]` |
 | `SetSignBlockText` | 设置告示牌文字。 | `block.SetSignBlockText(playerId: Str, pos: Ptr[Tuple], text: Str, dimensionId: Int = -1, side: Int = 0) -> Ptr[Bool]` |
 | `GetSignTextStyle` | 获取告示牌文字的样式（颜色、照明）。 | `block.GetSignTextStyle(pos: Ptr[Tuple], dimensionId: Int, side: Int = 0) -> Ptr[Map]` |
-| `SetSignTextStyle` | 设置告示牌文字样式。⚠️ 当前运行时 color 未 deref：返回 False 且样式不变。 | `block.SetSignTextStyle(pos: Ptr[Tuple], dimensionId: Int, color: Ptr[Tuple], lighting: Bool, side: Int = 0) -> Ptr[Bool]` |
+| `SetSignTextStyle` | 设置告示牌文字样式。HVM 包装层 BUG：恒返回 False 且样式不变。 | `block.SetSignTextStyle(pos: Ptr[Tuple], dimensionId: Int, color: Ptr[Tuple], lighting: Bool, side: Int = 0) -> Ptr[Bool]` |
 | `GetFrameItem` | 获取物品展示框中的物品。 | `block.GetFrameItem(pos: Ptr[Tuple], dimensionId: Int) -> Ptr[Map]` |
-| `GetFrameRotation` | 获取物品展示框的旋转角度。失败返回 -1。 | `block.GetFrameRotation(pos: Ptr[Tuple], dimensionId: Int) -> Ptr[Float]` |
+| `GetFrameRotation` | 获取物品展示框的旋转角度。失败时返回 -1。 | `block.GetFrameRotation(pos: Ptr[Tuple], dimensionId: Int) -> Ptr[Float]` |
 | `SetFrameRotation` | 设置物品展示框的旋转角度。 | `block.SetFrameRotation(pos: Ptr[Tuple], dimensionId: Int, rot: Float) -> Ptr[Bool]` |
 | `GetBedColor` | 获取床的颜色；坐标处不是床时返回 -1。 | `block.GetBedColor(playerId: Str, pos: Ptr[Tuple], dimensionId: Int = -1) -> Ptr[Int]` |
 | `SetBedColor` | 设置床的颜色。 | `block.SetBedColor(playerId: Str, pos: Ptr[Tuple], color: Int, dimensionId: Int = -1) -> Ptr[Bool]` |
-
-> 注：block 模块多数接口的 `playerId` 是引擎废弃的组件归属参数，传 `-1` 即可；仅 `GetEnderChestItem` 的 `playerId` 有实际意义。
->
-> 方块类接口的坐标一律传整数元组。同一 `Ptr[Tuple]` 签名下 Float 的行为不统一（实测）：
-> - 向零截断：`world.GetBlockNew`、`world.GetBlockClip`、`world.GetBlockCollision`
-> - 按 floor 落块：`block.GetBlockStates`、`world.GetBlockLightLevel`、`block.GetBlockPoweredState`、`world.GetBiomeName`
-> - 返回失败值：`block.GetContainerItem`、`block.GetContainerSize`、`block.GetChestBoxSize`（指向 `None` / `-1` 的句柄）
->
-> 告示牌接口实测使用 `minecraft:standing_sign`；`minecraft:oak_sign` 未生效。
->
-> 方块状态键清单见 [Microsoft Block States List](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockstateslist)；文档中的连写名称需改为下划线，如 `buttonPressedBit` → `"button_pressed_bit"`。
-
 ---
-
-<a id="item"></a>
 
 ## item
 
@@ -361,7 +348,7 @@
 | `GetItemDurability` | 获取物品的当前耐久度。 | `item.GetItemDurability(playerId: Str, posType: Int, slotPos: Int) -> Ptr[Int]` |
 | `SetItemDurability` | 设置物品的耐久度。 | `item.SetItemDurability(playerId: Str, posType: Int, slotPos: Int, durability: Int) -> Ptr[Bool]` |
 | `GetItemMaxDurability` | 获取物品的最大耐久度。 | `item.GetItemMaxDurability(playerId: Str, posType: Int, slotPos: Int, isUserData: Bool) -> Ptr[Int]` |
-| `GetFishingLineColor` | 获取钓鱼线的颜色。 | `item.GetFishingLineColor(playerId: Str, itemName: Str) -> Ptr[Tuple[Float, Float, Float]]` |
+| `GetFishingLineColor` | 获取钓鱼线的颜色：`(R, G, B)` 三分量的 `Float` 元组，没有 alpha。 | `item.GetFishingLineColor(playerId: Str, itemName: Str) -> Ptr[Tuple[Float, Float, Float]]` |
 | `SetFishingLineColor` | 设置钓鱼线的颜色。 | `item.SetFishingLineColor(playerId: Str, itemName: Str, color: Ptr[Tuple[Float, Float, Float]]) -> Ptr[Bool]` |
 | `GetFishingLineMax` | 获取钓鱼线的最大长度。 | `item.GetFishingLineMax(playerId: Str, itemName: Str) -> Ptr[Float]` |
 | `SetFishingLineMax` | 设置钓鱼线的最大长度。 | `item.SetFishingLineMax(playerId: Str, itemName: Str, maxLength: Float) -> Ptr[Bool]` |

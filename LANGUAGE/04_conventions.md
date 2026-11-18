@@ -19,33 +19,35 @@
 
 | 标注 | 含义 |
 |------|------|
-| `Int` `Bool` `Float` `Str` | 基本类型直接值 |
-| `Raw` | 任意 HPL 直接值（`Int / Bool / Float / Str`）；按值使用，不查句柄表、不解引用 |
-| `Ptr` | HPL 侧句柄；`Ptr[T]` 表示句柄指向一个结构为 `T` 的 Python 对象，接口按句柄解引用 |
-| `Any` | 任意 Python 对象（`int`、`bool`、`str`、`float`、`tuple`、`list` 等）。在 HPL 边界写 `Ptr[Any]`，在容器内部直接写 `Any` |
+| `Int` `Bool` `Float` `Str` | 指定类型的直接值形式 |
+| `Raw` | 任意 HPL 直接值形式；按值使用，不查表、不解引用 |
+| `Ptr` | HPL 侧句柄；`Ptr[T]` 中的 `T` 是解引用后得到的 Python 对象结构 |
+| `Any` | 任意 Python 对象。在 HPL 边界写 `Ptr[Any]`，在容器内部写 `Any` |
 
-- `Raw` 与 `Ptr` 描述接口对参数或返回值的解释方式，不是两种并列的运行时值。`Raw` 位置可以收到句柄整数，但只会把它当作 `Int`。
-- HPL 注册只做语法检查，不检查这些标注。
-- 指向 Python `None` 的句柄统一写 `Ptr[None]`。
-- 同一参数由接口说明在 `Raw` 与 `Ptr` 之间切换时，写 `Raw / Ptr`。
+- **解释方式**：`Raw` / `Ptr` 描述接口如何解释值，不是运行时类型。
+- **分派**：当前调用以何种形式解释参数只由签名或显式模式决定，接口不会自动分派。
+- **输入**：`Ptr` 参数按句柄形式使用；`Raw` 参数按直接值形式使用。
+- **输出**：`Ptr[T]` 以句柄形式输出；基本类型标注以直接值形式输出。底层返回非基本类型值但接口要求直接值形式时，触发值类型异常（02 §3.3）。
+- **注册**：HPL 注册只检查语法，不检查这些标注。
+- **特殊写法**：指向 Python `None` 的句柄写 `Ptr[None]`，`Ptr[None]` 不是空句柄的定义；同一参数可在 `Raw` 与 `Ptr` 之间切换时写 `Raw / Ptr`。
+- **对象类型名**：`Ptr[T]` 的 `T` 照搬 Python 类名，不另行改写大小写——`datetime`、`date`、`time`（`datetime.time`）、`timedelta`、`struct_time`（`time.struct_time`）、`UUID`（`uuid.UUID`）。
+- **运行时**：三篇按 **Python 2** 运行时描述；依赖解释器版本的接口在描述列单独标注（如 `strings.chr` 的取值域），Py3 迁移后须复核这些标注。
 
 ## 3. 容器结构
 
 | 标注 | 结构含义 | 底层实现 |
 |------|---------|---------|
-| `Slice[T]` | 宿主 Python `list` 的结构描述，元素为真实对象 `T` | Python `list` |
-| `Map[K, V]` | 宿主 Python `dict` / `OrderedDict` 的结构描述，键 `K`、值 `V` | Python `dict` / `OrderedDict` |
-| `Tuple[...]` | 宿主 Python `tuple` 的结构描述，字段按序 | Python `tuple` |
-| `Set[T]` | 宿主 Python `set` 的结构描述，元素为 `T` | Python `set` |
+| `Slice[T]` | 底层 Python `list` 的结构描述，元素为对象 `T` | Python `list` |
+| `Map[K, V]` | 底层 Python `dict` / `OrderedDict` 的结构描述，键 `K`、值 `V` | Python `dict` / `OrderedDict` |
+| `Tuple[...]` | 底层 Python `tuple` 的结构描述，字段按序 | Python `tuple` |
+| `Set[T]` | 底层 Python `set` 的结构描述，元素为 `T` | Python `set` |
 
-### 句柄边界与对象结构
-
-`Ptr[T]` 是 HPL 侧句柄的边界标记：`Ptr` 表示 HPL 侧的这个整数会按句柄解引用，`T` 描述解引用后得到的 Python 对象结构。`Ptr` 只出现在 HPL 与宿主对象之间的边界上，不参与 `T` 内部。
+容器结构描述解引用后得到的 Python 对象结构。`Ptr` 只标注最外层，容器元素按真实 Python 类型书写：
 
 - `Ptr[Slice[Int]]`：句柄指向 Python `list[int]`。
-- `Ptr[Slice[Slice[Int]]]`：句柄指向 Python `list[list[int]]`；内层列表是真实 Python 对象，不是句柄。
-- 若容器中保存的是句柄整数，其在该容器中的实际 Python 类型仍是 `Int`，对应 `Ptr[Slice[Int]]`；之后是否按句柄解释由调用协议决定。
-- 因此通常不写 `Ptr[Slice[Ptr[Any]]]`：这会把容器元素描述成句柄，而实际元素是真实 Python 对象或普通整数。
+- `Ptr[Slice[Slice[Int]]]`：句柄指向 Python `list[list[int]]`；内层列表是 Python 对象，不是句柄。
+- 若容器中保存的是句柄值，元素仍按普通 `Int` 值描述，写作 `Ptr[Slice[Int]]`；之后是否按句柄解释由调用协议决定。
+- 因此不写 `Ptr[Slice[Ptr[Any]]]`：容器元素是 Python 对象或普通 `Int` 值。
 
 ## 4. 结构说明
 
@@ -64,6 +66,7 @@
 | 区块坐标 | `chunkPos` | `x` `z`：`Int` |
 | 旋转 | `rot` | `pitch` `yaw`：`Float` |
 | 尺寸 | `size` | `width` `height`：`Float` |
+| 结构尺寸 | —（仅 `world.GetStructureSize`） | 长、宽、高：`Int` |
 | 向量 | `motion` `direction` `area` | `x` `y` `z`：`Float` |
 | 包围盒 | `aabb` | `minX` `minY` `minZ` `maxX` `maxY` `maxZ`：`Float` |
 | 颜色 | `color` | `R` `G` `B` `A`：`Float` |
@@ -90,6 +93,17 @@
 | `extraId` | `Str` |
 | `userData` | `Map / None` |
 | `durability` | `Int` |
+
+#### 方块包围盒
+
+使用接口：`world.GetBlockClip`、`world.GetBlockCollision`（返回值）。
+
+| 字段 | 类型 |
+|---|---|
+| `min` | `坐标`，包围盒最小角 |
+| `max` | `坐标`，包围盒最大角 |
+
+> 实测（3.10、Python 2.7）恒返回单盒 `{min, max}`，字段值恒为 `Float`；没有 clip 的方块（如空气）返回 `min`、`max` 均为 `(0, 0, 0)`。自定义方块声明多个盒子时的返回形态未实测。
 
 #### 方块信息
 
@@ -124,7 +138,7 @@
 
 | 字段 | 类型 |
 |---|---|
-| `snow_accumulation` | `Tuple` |
+| `snow_accumulation` | `Tuple`，`(最小值, 最大值)`，各为 `Float` |
 | `temperature` | `Float` |
 | `downfall` | `Float` |
 | `isRain` | `Bool` |
@@ -153,14 +167,48 @@
 | `isDamageOwner` | `Bool` |
 | `auxValue` | `Int` |
 
+#### 射线命中信息
+
+使用接口：`world.getEntitiesOrBlockFromRay`（元素）。按 `type` 分为两种形态：
+
+| 字段 | 类型 |
+|---|---|
+| `type` | `Str`：`Entity` 或 `Block` |
+| `entityId` | `Str`（仅 `Entity`），命中的实体 ID |
+| `pos` | `坐标`（仅 `Block`），命中的方块坐标 |
+| `identifier` | `Str`，实体标识符或方块名 |
+| `hitPos` | `坐标`，射线与碰撞盒的精确交点 |
+
 #### 实体映射值
 
-使用接口：`world.GetEngineActor`（映射值）。
+使用接口：`world.GetEngineActor`（返回值）。键为实体 ID（`Str`），值结构如下：
 
 | 字段 | 类型 |
 |---|---|
 | `dimensionId` | `Int` |
 | `identifier` | `Str` |
+
+#### 附魔条目
+
+使用接口：`enchantData`、`modEnchantData`（物品信息的字段，元素为二元组）。
+
+| 字段 | 类型 |
+|---|---|
+| 附魔 ID | `Int` |
+| 等级 | `Int` |
+
+> `enchantData` 是原版附魔，`modEnchantData` 是模组附魔；实测 `[(9, 3)]` 表示附魔 ID 9、等级 3。
+
+#### 状态效果信息
+
+使用接口：`entity.GetAllEffects`（元素）。无状态效果时返回指向 `None` 的句柄。
+
+| 字段 | 类型 |
+|---|---|
+| `effectName` | `Str`，状态效果名称 |
+| `duration` | `Int`，剩余秒数 |
+| `duration_f` | `Float`，剩余秒数（浮点） |
+| `amplifier` | `Int`，额外等级 |
 
 #### 属性修饰符
 
@@ -221,8 +269,8 @@
 
 ## 5. 失败返回
 
-> 签名只标注正常路径的返回类型。失败时的返回值（指向 `None` 的句柄、`-1`、`False` 等）与触发条件写在描述列，不为了形式统一虚构联合类型。
+> 签名只标注正常路径的返回类型。失败时的返回值（指向 `None` 的句柄、`-1`、`False` 等）与触发条件写在描述列，不为了形式统一虚构联合类型。描述列未写失败情形的 `Ptr[Bool]` 接口，失败时返回的是值为 `False` 的句柄——调用方仍需 `object.deref` 后判断。
 
 ## 6. 枚举
 
-> 枚举不是结构：签名仍写 `Int`，描述列不写枚举名。枚举的官方定义与使用位置集中在 [04b 的枚举索引](04b_modsdk_api.md#枚举索引)；取值以官方定义为准，本文件不另立枚举表，未记载的取值不臆造。
+> 枚举不是结构：签名仍写 `Int`，描述列不写枚举名。枚举的官方定义与使用位置集中在 04b 的枚举索引；取值以官方定义为准，本文件不另立枚举表，未记载的取值不臆造。

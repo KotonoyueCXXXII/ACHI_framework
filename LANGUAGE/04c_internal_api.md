@@ -1,6 +1,6 @@
 # 04c — 运行时接口
 
-> form_script 运行时接口签名表，签名表即穷举：句柄与运算符、调用发起、运行环境控制、脚本调试。
+> HVM 运行时接口签名表，签名表即穷举：句柄与运算符、调用发起、运行环境控制、脚本调试。
 
 ## 模块
 
@@ -9,7 +9,7 @@
 | `object` | 句柄系统核心操作 |
 | `reflect` | 句柄对象的运算符（内置运算符不作用于句柄），失败返回 0 |
 | `command` | 命令执行上下文 |
-| `event` | 系统事件监听管理 |
+| `event` | 系统事件侦听管理 |
 | `function` | 自定义函数调用与运行时管理 |
 | `form` | 表单结构查询 |
 | `utils` | 材质贴图搜索、附魔操作、延迟执行（`gofn`/`gocmd`） |
@@ -18,21 +18,19 @@
 
 ---
 
-<a id="object"></a>
-
 ## object
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
 | `can_deref` | 检查句柄是否指向可解引用的基本类型值。 | `object.can_deref(ptr: Ptr) -> Bool` |
-| `deref` | 解引用句柄，返回基本值；指向非基本类型对象（容器、Python None 等）时抛异常。返回值可能是直接值或保存的句柄整数。 | `object.deref(ptr: Ptr[Raw]) -> Raw` |
-| `finalise` | 取消句柄的固定状态，使其重新参与当前执行帧结束时的回收；对空句柄调用会抛异常。 | `object.finalise(ptr: Ptr) -> Bool` |
+| `deref` | 解引用句柄，返回基本类型值；指向非基本类型对象（容器、Python None 等）时抛异常。返回值可能是直接值形式，也可能是容器中保存的句柄值。 | `object.deref(ptr: Ptr[Raw]) -> Raw` |
+| `finalise` | 取消句柄的固定状态，使其重新参与本次运行结束时的回收；对空句柄调用会抛异常。 | `object.finalise(ptr: Ptr) -> Bool` |
 | `is_none` | 判断句柄指向的对象是否为 Python None。 | `object.is_none(ptr: Ptr) -> Bool` |
 | `is_ptr` | 判断给定值是否为一个有效句柄。 | `object.is_ptr(value: Raw) -> Bool` |
 | `make_none` | 创建一个指向 Python None 的句柄。 | `object.make_none() -> Ptr[None]` |
-| `pin` | 将句柄标记为固定，使其映射表条目不参与帧末自动回收。 | `object.pin(ptr: Ptr) -> Bool` |
-| `raw_type` | 获取直接值的类型码。见下表。 | `object.raw_type(obj: Raw) -> Int` |
-| `ref` | 创建对象的句柄；`obj` 可为直接值或句柄，传句柄时创建指向其 int 值的句柄。 | `object.ref(obj: Raw) -> Ptr[Raw]` |
+| `pin` | 将句柄标记为固定，使其句柄映射表条目不参与运行结束时的自动回收。 | `object.pin(ptr: Ptr) -> Bool` |
+| `raw_type` | 获取直接值形式的类型码。见下表。 | `object.raw_type(obj: Raw) -> Int` |
+| `ref` | 创建对象的句柄；`obj` 可为直接值形式或句柄；传句柄时，创建指向该句柄值本身的句柄。 | `object.ref(obj: Raw) -> Ptr[Raw]` |
 | `ref_type` | 获取句柄指向对象的类型码。见下表。 | `object.ref_type(ptr: Ptr) -> Int` |
 | `release` | 立即释放句柄，使其成为空句柄；对固定中的句柄调用会抛异常。 | `object.release(ptr: Ptr) -> Bool` |
 
@@ -61,11 +59,9 @@
 
 ---
 
-<a id="reflect"></a>
-
 ## reflect
 
-> 句柄对象的运算符：HPL 内置运算符只作用于基本类型值，对句柄指向的对象做算术/比较/逻辑/位运算一律走本模块。`getattr`/`setattr`/`delattr` 拒绝 `_` 开头的属性名。
+> 句柄对象的运算符：HPL 内置运算符只作用于基本类型值，对句柄指向的对象做算术/比较/逻辑/位运算一律走本模块。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
@@ -117,8 +113,6 @@
 
 ---
 
-<a id="command"></a>
-
 ## command
 
 | 函数 | 描述 | 签名 |
@@ -134,34 +128,28 @@
 
 ---
 
-<a id="event"></a>
-
 ## event
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
 | `destroy` | 销毁指定名称的事件侦听器。 | `event.destroy(funcName: Str) -> Bool` |
 | `list` | 无参返回 事件→侦听器集合；传事件名时只返回该集合。 | `event.list(eventName: Str = '') -> Ptr[Map[Str, Set[Str]]] / Ptr[Set[Str]]` |
-| `listen` | 注册事件侦听器；`onError` 为异常回调代码。 | `event.listen(eventName: Str, funcName: Str, funcCode: Str, onError: Str) -> Bool` |
+| `listen` | 注册事件侦听器；`onError` 为异常回调代码，**没有默认值**——不需要异常回调时传 `''`。 | `event.listen(eventName: Str, funcName: Str, funcCode: Str, onError: Str) -> Bool` |
 
 ---
-
-<a id="function"></a>
 
 ## function
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `call` | 调用函数，独立变量作用域；实参按 `Raw` 传递，句柄以整数进入 `args`；名称不存在或执行异常时向上抛出。 | `function.call(funcName: Str, *args: Raw) -> Raw` |
+| `call` | 调用自定义函数，返回直接值。 | `function.call(funcName: Str, *args: Raw) -> Raw` |
 | `list` | 无参返回函数名 `Set`；传名返回该名称是否存在。 | `function.list(funcName: Str = '') -> Ptr[Set[Str]] / Ptr[Bool]` |
-| `panic` | 主动抛出一个异常；按运行期错误处理。 | `function.panic(error: Str) -> None` |
+| `panic` | 主动抛出异常；按运行期异常处理。签名中的 `-> None` 表示不返回正常值（恒抛异常），不是指向 `None` 的句柄。 | `function.panic(error: Str) -> None` |
 | `register` | 注册具名函数；重名或编译失败时抛异常。 | `function.register(funcName: Str, funcCode: Str) -> Bool` |
-| `try` | 安全调用，实参按 `Raw` 传递。返回指向 `(result, error)` 二元组的句柄。成功时 `result` 为被调函数的返回值（`Raw`，可能是句柄整数）、`error` 为空串；异常或未命中时 `result` 为 `Int` 0、`error` 为非空错误信息。 | `function.try(funcName: Str, *args: Raw) -> Ptr[Tuple[Raw, Str]]` |
+| `try` | 安全调用。返回指向 `(result, error)` 二元组的句柄。成功时 `result` 为被调函数的返回值（`Raw`，可能是句柄值）、`error` 为空串；异常或未命中时 `result` 为 `Int` 0、`error` 为非空错误信息。 | `function.try(funcName: Str, *args: Raw) -> Ptr[Tuple[Raw, Str]]` |
 | `unregister` | 注销函数；名称不存在时抛异常。 | `function.unregister(funcName: Str) -> Bool` |
 
 ---
-
-<a id="form"></a>
 
 ## form
 
@@ -180,9 +168,16 @@
 | `modal_form_length` | 模态表单中条目元素的数量。 | `form.modal_form_length(formName: Str) -> Int` |
 | `step_slider_length` | 显式步进滑块的选项数量（仅模态表单）。 | `form.step_slider_length(formName: Str, index: Int) -> Int` |
 
----
+返回值都是类型码：
 
-<a id="utils"></a>
+| 来源 | 类型码 |
+|---|---|
+| `custom_form_type`、`list_all_form` | `0` long、`1` popup、`2` modal |
+| `long_form_element_type`、`list_long_form_element_type` | `0` button、`1` label、`2` header、`3` divider |
+| `long_form_button_icon_type`、`list_long_form_button_icon_type` | `0` 无图标、`1` 材质贴图；非按钮条目为 `None` |
+| `modal_form_element_type`、`list_modal_form_element_type` | `0` label、`1` header、`2` divider、`3` input、`4` toggle、`5` dropdown、`6` slider、`7` stepslider |
+
+---
 
 ## utils
 
@@ -196,8 +191,6 @@
 
 ---
 
-<a id="debug"></a>
-
 ## debug
 
 | 函数 | 描述 | 签名 |
@@ -209,8 +202,6 @@
 | `test_function_call_time` | 测试函数调用耗时（秒），可传入参数。 | `debug.test_function_call_time(repeats: Int, funcName: Str, *args: Raw) -> Float` |
 
 ---
-
-<a id="compile"></a>
 
 ## compile
 

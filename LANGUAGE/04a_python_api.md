@@ -1,6 +1,6 @@
 # 04a — Python API
 
-> Python API 签名表，签名表即穷举，不过度暴露实现。只收与 MC 无关的数据处理接口；句柄与运算符见 04c。
+> Python API 签名表，签名表即穷举，不过度暴露实现。只收与引擎无关的数据处理接口；值解释见 04 公共约定 §2，句柄与运算符见 04c。
 
 ## 模块
 
@@ -26,30 +26,83 @@
 
 ---
 
-<a id="slices"></a>
+## 容器接口：句柄与两种模式
+
+HPL 侧只有基本值，底层 Python 方法只接收和返回对象；句柄只存在于两者之间的包装层。HVM 持有一张句柄映射表，把对象与一个整数配对；包装层在边界上使用它：
+
+```text
+句柄值 (Int) ──▶ 句柄表条目 ──▶ 对象引用 (PyObject*) ──▶ 对象 (Any)
+   HPL 变量持有        HVM 持有            条目持有            Python 运行时持有
+```
+
+包装层要把对象交给 HPL 时，为对象新增一个条目，把条目编号作为整数交回；要把 HPL 的整数交回底层时，按编号找回对象。
+
+对象是不是基本类型，与它走直接值还是句柄，是两个独立的维度；四种组合里只有“非基本类型 + 直接值”不成立：
+
+| 对象 | 直接值形式（`Raw`） | 句柄形式（`Ptr`） |
+|---|---|---|
+| 基本类型 | ✅ 值本身 | ✅ 句柄（如 `Ptr[Bool]`） |
+| 非基本类型 | ❌ 值类型异常 | ✅ 句柄 |
+
+表描述的是单个值；同一个接口的不同参数可以混用两种形式，以签名为准。
+
+容器本身统一以 `Ptr[Slice]` / `Ptr[Map]` / `Ptr[Tuple]` / `Ptr[Set]` 传入。涉及元素读写的接口通常成对提供两种模式，差别在包装层——参数的解释方式与结果的输出形式——底层为相同的 Python 方法：
+
+| 维度 | 直接值模式（`Raw`） | 句柄模式（`Ptr`） |
+|---|---|---|
+| 元素参数 | 声明为 `Raw` | 声明为 `Ptr` |
+| 输入 | 值本身交给方法 | 解引用后把对象交给方法 |
+| 输出 | 值本身交回 | 为对象新增条目，交回句柄 |
+| 典型用途 | 基本类型元素 | 非基本类型元素 |
+
+常见配对：`get` / `ptr_get`、`set` / `ptr_set`、`pop` / `ptr_pop`、`append` / `ptr_append`、`insert` / `ptr_insert`、`in` / `ptr_in`。
+
+**语义约定**：
+
+- **引用语义**：句柄与 `PyObject*` 之间是映射关系——每个句柄对应一个 `PyObject*`，所以可以把句柄想成 `PyObject*`。这样 HPL 变量就相当于 Python 变量——里面存的是 `PyObject*`；Python 的对象引用语义直接适用：就地修改可变对象，所有指向它的句柄都能看到。
+
+- **别名语义**：对同一个对象反复创建句柄时，虽然得到不同句柄值，但都对应同一个 `PyObject*`——几乎与 Python 的别名语义完全相同。单次 `ptr_get` 只有一个句柄，不构成别名；别名也不等于 `==` 为真——`==` 比的是句柄值。
+
+- **取值语义**：`get` / `pop` 返回值本身，只能取基本值；`ptr_get` / `ptr_pop` 取出对象并建一个新句柄，不复制对象；`ptr_pop` 同时从容器移除。
+
+- **存值语义**：`set` 直接存值，只能存基本值；`ptr_set` 先解引用再存对象；`append` / `insert` 同理。容器槽位存的是对象，不是句柄；替换槽位只改变槽位指向，已取出的句柄仍指向原对象。把句柄值当直接值存进去，存的是那个整数，不是对象。
+
+- **拷贝语义**：`copy` / `reflect.copy` 会返回指向新对象的句柄，但底层属于浅拷贝；需要深拷贝操作时使用 `reflect.deepcopy`。
+
+- **构造语义**：`new` / `make` 用直接值构造，`cast` 转换类型，`concat` / `sub` 从现有容器生成新容器；结果都是新的 Python 对象，元素与原对象共享，不是视图。
+
+- **索引语义**：不支持负索引；`insert` 只允许 `0..length`；遍历用计数循环。
+
+- **变更语义**：变更类接口（`append`、`set`、`del`、`clear`、`sort`、`reverse` 等）签名写 `-> Bool`，实际恒返回 `True`；失败以抛异常表示，调用方不必检查返回值。
+
+- **比较语义**：`in`、`exist`、`maps.equal`、`reflect.equal` 按对象值比较；`==` 按句柄值比较；HPL 没有 `is`，无法判断是否为同一对象。
+
+> 元素读写接口按两种模式表；`binsearch`、`keys`、`values`、`items` 等结构或容器返回值以签名表为准。
+
+---
 
 ## slices
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `append` | 向切片末尾追加元素。 | `slices.append(self: Ptr[Slice], value: Raw) -> Bool` |
-| `ptr_append` | 追加元素（通过值句柄）。 | `slices.ptr_append(self: Ptr[Slice], value: Ptr) -> Bool` |
-| `insert` | 在指定位置插入元素；索引允许 0 至长度（含），否则抛异常。 | `slices.insert(self: Ptr[Slice], index: Int, value: Raw) -> Bool` |
-| `ptr_insert` | 插入元素（通过值句柄）；索引允许 0 至长度（含），否则抛异常。 | `slices.ptr_insert(self: Ptr[Slice], index: Int, value: Ptr) -> Bool` |
-| `pop` | 移除并返回最后一个元素（直接值）。 | `slices.pop(self: Ptr[Slice]) -> Raw` |
-| `ptr_pop` | 移除最后一个元素（通过值句柄）。 | `slices.ptr_pop(self: Ptr[Slice]) -> Ptr` |
-| `get` | 获取指定索引的元素（直接值）；负索引与越界抛异常。 | `slices.get(self: Ptr[Slice], index: Int) -> Raw` |
-| `ptr_get` | 获取指向指定索引元素的句柄；负索引与越界抛异常。 | `slices.ptr_get(self: Ptr[Slice], index: Int) -> Ptr` |
-| `set` | 设置指定索引的元素；负索引与越界抛异常。 | `slices.set(self: Ptr[Slice], index: Int, value: Raw) -> Bool` |
-| `ptr_set` | 设置指定索引的元素（通过值句柄）；负索引与越界抛异常。 | `slices.ptr_set(self: Ptr[Slice], index: Int, value: Ptr) -> Bool` |
-| `in` | 检查元素是否存在于切片中。 | `slices.in(self: Ptr[Slice], value: Raw) -> Bool` |
-| `ptr_in` | 检查元素是否存在于切片中（通过值句柄）。 | `slices.ptr_in(self: Ptr[Slice], value: Ptr) -> Bool` |
-| `binsearch` | 在升序切片中二分查找；返回 (索引, 是否命中) 元组句柄。 | `slices.binsearch(self: Ptr[Slice], value: Raw) -> Ptr[Tuple[Int, Bool]]` |
-| `ptr_binsearch` | 二分查找（通过值句柄）；行为与返回同 `binsearch`。 | `slices.ptr_binsearch(self: Ptr[Slice], value: Ptr) -> Ptr[Tuple[Int, Bool]]` |
+| `append` | 向切片末尾追加元素（直接值形式）。 | `slices.append(self: Ptr[Slice], value: Raw) -> Bool` |
+| `ptr_append` | 追加元素（句柄形式）。 | `slices.ptr_append(self: Ptr[Slice], value: Ptr) -> Bool` |
+| `insert` | 在指定位置插入元素（直接值形式）；索引允许 0 至长度（含），否则抛异常。 | `slices.insert(self: Ptr[Slice], index: Int, value: Raw) -> Bool` |
+| `ptr_insert` | 插入元素（句柄形式）；索引允许 0 至长度（含），否则抛异常。 | `slices.ptr_insert(self: Ptr[Slice], index: Int, value: Ptr) -> Bool` |
+| `pop` | 移除并返回最后一个元素（直接值形式）。 | `slices.pop(self: Ptr[Slice]) -> Raw` |
+| `ptr_pop` | 移除最后一个元素（句柄形式）。 | `slices.ptr_pop(self: Ptr[Slice]) -> Ptr` |
+| `get` | 获取指定索引的元素（直接值形式）；负索引与越界抛异常。 | `slices.get(self: Ptr[Slice], index: Int) -> Raw` |
+| `ptr_get` | 获取指定索引元素的句柄（句柄形式）；负索引与越界抛异常。 | `slices.ptr_get(self: Ptr[Slice], index: Int) -> Ptr` |
+| `set` | 设置指定索引的元素（直接值形式）；负索引与越界抛异常。 | `slices.set(self: Ptr[Slice], index: Int, value: Raw) -> Bool` |
+| `ptr_set` | 设置指定索引的元素（句柄形式）；负索引与越界抛异常。 | `slices.ptr_set(self: Ptr[Slice], index: Int, value: Ptr) -> Bool` |
+| `in` | 检查元素是否存在于切片中（直接值形式）。 | `slices.in(self: Ptr[Slice], value: Raw) -> Bool` |
+| `ptr_in` | 检查元素是否存在于切片中（句柄形式）。 | `slices.ptr_in(self: Ptr[Slice], value: Ptr) -> Bool` |
+| `binsearch` | 在升序切片中二分查找（直接值形式）；返回 (索引, 是否命中) 元组句柄。 | `slices.binsearch(self: Ptr[Slice], value: Raw) -> Ptr[Tuple[Int, Bool]]` |
+| `ptr_binsearch` | 二分查找（句柄形式）；行为与返回同 `binsearch`。 | `slices.ptr_binsearch(self: Ptr[Slice], value: Ptr) -> Ptr[Tuple[Int, Bool]]` |
 | `length` | 切片长度。 | `slices.length(self: Ptr[Slice]) -> Int` |
-| `max` | 切片中的最大值（直接值）。 | `slices.max(self: Ptr[Slice]) -> Raw` |
-| `min` | 最小值（直接值）。 | `slices.min(self: Ptr[Slice]) -> Raw` |
-| `sum` | 切片中数值元素的和（直接值）；含非数值元素抛异常。 | `slices.sum(self: Ptr[Slice]) -> Int / Float` |
+| `max` | 切片中的最大值。 | `slices.max(self: Ptr[Slice]) -> Raw` |
+| `min` | 最小值。 | `slices.min(self: Ptr[Slice]) -> Raw` |
+| `sum` | 切片中数值元素的和；含非数值元素抛异常。 | `slices.sum(self: Ptr[Slice]) -> Int / Float` |
 | `reverse` | 反转切片。 | `slices.reverse(self: Ptr[Slice]) -> Bool` |
 | `sort` | 对切片排序，可指定是否反向。 | `slices.sort(self: Ptr[Slice], reverse: Bool = False) -> Bool` |
 | `sub` | 截取子切片；索引越界或 `end < start` 时抛异常。 | `slices.sub(self: Ptr[Slice], start: Int, end: Int) -> Ptr[Slice]` |
@@ -62,72 +115,66 @@
 
 ---
 
-<a id="maps"></a>
-
 ## maps
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `set` | 设置键值对。 | `maps.set(self: Ptr[Map], key: Raw, value: Raw) -> Bool` |
-| `ptr_set` | 设置键值对（通过键句柄和值句柄）。 | `maps.ptr_set(self: Ptr[Map], key: Ptr, value: Ptr) -> Bool` |
-| `get` | 获取指定键的值（直接值），键必须存在，否则异常。 | `maps.get(self: Ptr[Map], key: Raw) -> Raw` |
-| `ptr_get` | 获取指向指定键值的句柄；键不存在抛异常。 | `maps.ptr_get(self: Ptr[Map], key: Ptr) -> Ptr` |
-| `exist` | 检查键是否存在。 | `maps.exist(self: Ptr[Map], key: Raw) -> Bool` |
-| `ptr_exist` | 检查键是否存在（通过键句柄）。 | `maps.ptr_exist(self: Ptr[Map], key: Ptr) -> Bool` |
-| `del` | 删除指定键值对。 | `maps.del(self: Ptr[Map], key: Raw) -> Bool` |
-| `ptr_del` | 删除指定键值对（通过键句柄）。 | `maps.ptr_del(self: Ptr[Map], key: Ptr) -> Bool` |
-| `pop` | 移除指定键并返回其值（直接值）；键不存在抛异常。 | `maps.pop(self: Ptr[Map], key: Raw) -> Raw` |
-| `ptr_pop` | 移除指定键（通过键句柄）；键不存在抛异常。 | `maps.ptr_pop(self: Ptr[Map], key: Ptr) -> Ptr` |
+| `set` | 设置键值对（直接值形式）。 | `maps.set(self: Ptr[Map], key: Raw, value: Raw) -> Bool` |
+| `ptr_set` | 设置键值对（句柄形式）。 | `maps.ptr_set(self: Ptr[Map], key: Ptr, value: Ptr) -> Bool` |
+| `get` | 获取指定键的值（直接值形式）；键不存在时抛异常。 | `maps.get(self: Ptr[Map], key: Raw) -> Raw` |
+| `ptr_get` | 获取指定键值的句柄（句柄形式）；键不存在抛异常。 | `maps.ptr_get(self: Ptr[Map], key: Ptr) -> Ptr` |
+| `exist` | 检查键是否存在（直接值形式）。 | `maps.exist(self: Ptr[Map], key: Raw) -> Bool` |
+| `ptr_exist` | 检查键是否存在（句柄形式）。 | `maps.ptr_exist(self: Ptr[Map], key: Ptr) -> Bool` |
+| `del` | 删除指定键值对（直接值形式）。 | `maps.del(self: Ptr[Map], key: Raw) -> Bool` |
+| `ptr_del` | 删除指定键值对（句柄形式）。 | `maps.ptr_del(self: Ptr[Map], key: Ptr) -> Bool` |
+| `pop` | 移除指定键并返回其值（直接值形式）；键不存在抛异常。 | `maps.pop(self: Ptr[Map], key: Raw) -> Raw` |
+| `ptr_pop` | 移除指定键（句柄形式）；键不存在抛异常。 | `maps.ptr_pop(self: Ptr[Map], key: Ptr) -> Ptr` |
 | `keys` | 所有键组成的切片句柄。 | `maps.keys(self: Ptr[Map]) -> Ptr[Slice[Any]]` |
 | `values` | 所有值组成的切片句柄。 | `maps.values(self: Ptr[Map]) -> Ptr[Slice[Any]]` |
 | `items` | 所有键值对组成的切片句柄（每个元素为二元组）。 | `maps.items(self: Ptr[Map]) -> Ptr[Slice[Tuple[Any, Any]]]` |
-| `length` | 映射中键值对数量（直接整数）。 | `maps.length(self: Ptr[Map]) -> Int` |
+| `length` | 映射中键值对数量。 | `maps.length(self: Ptr[Map]) -> Int` |
 | `clear` | 清空映射。 | `maps.clear(self: Ptr[Map]) -> Bool` |
 | `copy` | 映射的浅拷贝。 | `maps.copy(self: Ptr[Map]) -> Ptr[Map]` |
-| `new` | 创建新映射，可指定是否有序，并可传入键值对初始化。 | `maps.new(ordered: Bool = False, *kvs: Raw) -> Ptr[Map]` |
+| `new` | 创建新映射，可指定是否有序；`kvs` 是**交替的键、值**，个数为奇数时抛异常。 | `maps.new(ordered: Bool = False, *kvs: Raw) -> Ptr[Map]` |
 | `cast` | 将其他对象强制转换为映射。 | `maps.cast(obj: Ptr) -> Ptr[Map]` |
 | `equal` | 比较两个映射是否相等；若两者均为有序映射，还比较插入顺序。 | `maps.equal(self: Ptr[Map], other: Ptr[Map]) -> Bool` |
-| `format` | 映射的字符串表示（直接字符串）。 | `maps.format(self: Ptr[Map]) -> Str` |
+| `format` | 映射的字符串表示。 | `maps.format(self: Ptr[Map]) -> Str` |
 
 ---
-
-<a id="Tuple"></a>
 
 ## tuple
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `get` | 获取指定索引的元素（直接值）；负索引与越界抛异常。 | `tuple.get(self: Ptr[Tuple], index: Int) -> Raw` |
-| `ptr_get` | 获取指向指定索引元素的句柄；负索引与越界抛异常。 | `tuple.ptr_get(self: Ptr[Tuple], index: Int) -> Ptr` |
-| `in` | 检查元素是否存在于元组中。 | `tuple.in(self: Ptr[Tuple], value: Raw) -> Bool` |
-| `ptr_in` | 检查元素是否存在于元组中（通过值句柄）。 | `tuple.ptr_in(self: Ptr[Tuple], value: Ptr) -> Bool` |
-| `length` | 元组长度（直接整数）。 | `tuple.length(self: Ptr[Tuple]) -> Int` |
-| `max` | 元组中的最大值（直接值）。 | `tuple.max(self: Ptr[Tuple]) -> Raw` |
-| `min` | 最小值（直接值）。 | `tuple.min(self: Ptr[Tuple]) -> Raw` |
-| `sum` | 元组中数值元素的和（直接值）；含非数值元素抛异常。 | `tuple.sum(self: Ptr[Tuple]) -> Int / Float` |
+| `get` | 获取指定索引的元素（直接值形式）；负索引与越界抛异常。 | `tuple.get(self: Ptr[Tuple], index: Int) -> Raw` |
+| `ptr_get` | 获取指定索引元素的句柄（句柄形式）；负索引与越界抛异常。 | `tuple.ptr_get(self: Ptr[Tuple], index: Int) -> Ptr` |
+| `in` | 检查元素是否存在于元组中（直接值形式）。 | `tuple.in(self: Ptr[Tuple], value: Raw) -> Bool` |
+| `ptr_in` | 检查元素是否存在于元组中（句柄形式）。 | `tuple.ptr_in(self: Ptr[Tuple], value: Ptr) -> Bool` |
+| `length` | 元组长度。 | `tuple.length(self: Ptr[Tuple]) -> Int` |
+| `max` | 元组中的最大值。 | `tuple.max(self: Ptr[Tuple]) -> Raw` |
+| `min` | 最小值。 | `tuple.min(self: Ptr[Tuple]) -> Raw` |
+| `sum` | 元组中数值元素的和；含非数值元素抛异常。 | `tuple.sum(self: Ptr[Tuple]) -> Int / Float` |
 | `sub` | 截取子元组；索引越界或 `end < start` 时抛异常。 | `tuple.sub(self: Ptr[Tuple], start: Int, end: Int) -> Ptr[Tuple]` |
 | `new` | 创建新元组，可传入元素。 | `tuple.new(*elements: Raw) -> Ptr[Tuple]` |
 | `cast` | 将其他可迭代对象转换为元组。 | `tuple.cast(obj: Ptr) -> Ptr[Tuple]` |
-| `format` | 元组的字符串表示（直接字符串）。 | `tuple.format(self: Ptr[Tuple]) -> Str` |
+| `format` | 元组的字符串表示。 | `tuple.format(self: Ptr[Tuple]) -> Str` |
 
 ---
-
-<a id="Set"></a>
 
 ## set
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `add` | 向集合添加元素。 | `set.add(self: Ptr[Set], value: Raw) -> Bool` |
-| `ptr_add` | 添加元素（通过值句柄）。 | `set.ptr_add(self: Ptr[Set], value: Ptr) -> Bool` |
-| `remove` | 移除指定元素，若不存在则异常。 | `set.remove(self: Ptr[Set], value: Raw) -> Bool` |
-| `ptr_remove` | 移除元素（通过值句柄）；元素不存在抛异常。 | `set.ptr_remove(self: Ptr[Set], value: Ptr) -> Bool` |
-| `discard` | 移除指定元素（不存在时忽略）。 | `set.discard(self: Ptr[Set], value: Raw) -> Bool` |
-| `ptr_discard` | 移除元素（通过值句柄）。 | `set.ptr_discard(self: Ptr[Set], value: Ptr) -> Bool` |
-| `pop` | 随机移除并返回一个元素（直接值）。 | `set.pop(self: Ptr[Set]) -> Raw` |
-| `ptr_pop` | 随机移除一个元素（通过值句柄）。 | `set.ptr_pop(self: Ptr[Set]) -> Ptr` |
-| `exist` | 检查元素是否存在于集合中。 | `set.exist(self: Ptr[Set], value: Raw) -> Bool` |
-| `ptr_exist` | 检查元素是否存在于集合中（通过值句柄）。 | `set.ptr_exist(self: Ptr[Set], value: Ptr) -> Bool` |
+| `add` | 向集合添加元素（直接值形式）。 | `set.add(self: Ptr[Set], value: Raw) -> Bool` |
+| `ptr_add` | 添加元素（句柄形式）。 | `set.ptr_add(self: Ptr[Set], value: Ptr) -> Bool` |
+| `remove` | 移除指定元素（直接值形式）；元素不存在时抛异常。 | `set.remove(self: Ptr[Set], value: Raw) -> Bool` |
+| `ptr_remove` | 移除元素（句柄形式）；元素不存在抛异常。 | `set.ptr_remove(self: Ptr[Set], value: Ptr) -> Bool` |
+| `discard` | 移除指定元素（直接值形式）；不存在时忽略。 | `set.discard(self: Ptr[Set], value: Raw) -> Bool` |
+| `ptr_discard` | 移除元素（句柄形式）；不存在时忽略。 | `set.ptr_discard(self: Ptr[Set], value: Ptr) -> Bool` |
+| `pop` | 随机移除并返回一个元素（直接值形式）。 | `set.pop(self: Ptr[Set]) -> Raw` |
+| `ptr_pop` | 随机移除一个元素（句柄形式）。 | `set.ptr_pop(self: Ptr[Set]) -> Ptr` |
+| `exist` | 检查元素是否存在于集合中（直接值形式）。 | `set.exist(self: Ptr[Set], value: Raw) -> Bool` |
+| `ptr_exist` | 检查元素是否存在于集合中（句柄形式）。 | `set.ptr_exist(self: Ptr[Set], value: Ptr) -> Bool` |
 | `difference` | 两个集合的差集（新集合句柄）。 | `set.difference(self: Ptr[Set], other: Ptr[Set]) -> Ptr[Set]` |
 | `intersection` | 交集（新集合句柄）。 | `set.intersection(self: Ptr[Set], other: Ptr[Set]) -> Ptr[Set]` |
 | `union` | 并集（新集合句柄）。 | `set.union(self: Ptr[Set], other: Ptr[Set]) -> Ptr[Set]` |
@@ -135,33 +182,33 @@
 | `isdisjoint` | 判断两个集合是否不相交。 | `set.isdisjoint(self: Ptr[Set], other: Ptr[Set]) -> Bool` |
 | `issubset` | 判断一个集合是否为另一个的子集。 | `set.issubset(self: Ptr[Set], other: Ptr[Set]) -> Bool` |
 | `issuperset` | 判断一个集合是否为另一个的超集。 | `set.issuperset(self: Ptr[Set], other: Ptr[Set]) -> Bool` |
-| `length` | 集合中元素个数（直接整数）。 | `set.length(self: Ptr[Set]) -> Int` |
-| `sum` | 集合中数值元素的和（直接值）。 | `set.sum(self: Ptr[Set]) -> Int / Float` |
-| `max` | 集合中的最大值（直接值）。 | `set.max(self: Ptr[Set]) -> Raw` |
-| `min` | 最小值（直接值）。 | `set.min(self: Ptr[Set]) -> Raw` |
+| `length` | 集合中元素个数。 | `set.length(self: Ptr[Set]) -> Int` |
+| `sum` | 集合中数值元素的和。 | `set.sum(self: Ptr[Set]) -> Int / Float` |
+| `max` | 集合中的最大值。 | `set.max(self: Ptr[Set]) -> Raw` |
+| `min` | 最小值。 | `set.min(self: Ptr[Set]) -> Raw` |
 | `clear` | 清空集合。 | `set.clear(self: Ptr[Set]) -> Bool` |
 | `copy` | 集合的浅拷贝。 | `set.copy(self: Ptr[Set]) -> Ptr[Set]` |
 | `new` | 创建新集合，可传入初始元素。 | `set.new(*elements: Raw) -> Ptr[Set]` |
 | `cast` | 将其他可迭代对象转换为集合。 | `set.cast(obj: Ptr) -> Ptr[Set]` |
-| `format` | 集合的字符串表示（直接字符串）。 | `set.format(self: Ptr[Set]) -> Str` |
+| `format` | 集合的字符串表示。 | `set.format(self: Ptr[Set]) -> Str` |
 
 ---
 
-<a id="strings"></a>
-
 ## strings
+
+> 注：本模块按 **Unicode 字符**处理字符串——入参先按 UTF-8 解码，`length` / `sub` / `find` 等给出的长度与索引都以字符计，不是字节；无法按 UTF-8 解码的字符串退回按原字节处理，此时长度与索引也按字节计；返回值一律为 `Str`。`binascii` / `base64` 的口径正好相反，它们把 `Str` 当原始字节串，两者互传时要显式转换。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
 | `capitalize` | 首字母大写。 | `strings.capitalize(self: Str) -> Str` |
 | `cast` | 将句柄指向的对象转换为字符串。 | `strings.cast(obj: Ptr) -> Str` |
 | `center` | 居中填充。 | `strings.center(self: Str, width: Int, fillchar: Str = ' ') -> Str` |
-| `chr` | 码点对应的字符（字符串）。 | `strings.chr(codepoint: Int) -> Str` |
+| `chr` | 码点对应的字符；接受 `0`–`65535`，超出范围抛异常。 | `strings.chr(codepoint: Int) -> Str` |
 | `endswith` | 判断是否以指定后缀结尾。 | `strings.endswith(self: Str, suffix: Str, start: Int / None = None, end: Int / None = None) -> Bool` |
 | `equalfold` | 不区分大小写比较两个字符串。 | `strings.equalfold(self: Str, other: Str) -> Bool` |
 | `find` | 查找子串首次出现位置，找不到返回 -1。 | `strings.find(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
-| `format` | 按 Python 字符串格式规范格式化。 | `strings.format(string: Str, *args: Raw) -> Str` |
-| `index` | 类似 find，但找不到时抛出异常。 | `strings.index(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
+| `format` | 按 `str.format` 规则格式化：用 `{}` / `{0}` 占位，`%s` 不生效。 | `strings.format(string: Str, *args: Raw) -> Str` |
+| `index` | 类似 find，但找不到时抛异常。 | `strings.index(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
 | `isalnum` | 判断是否全为字母或数字。 | `strings.isalnum(self: Str) -> Bool` |
 | `isalpha` | 判断是否全为字母。 | `strings.isalpha(self: Str) -> Bool` |
 | `isdigit` | 判断是否全为数字。 | `strings.isdigit(self: Str) -> Bool` |
@@ -170,14 +217,14 @@
 | `istitle` | 判断是否为标题格式。 | `strings.istitle(self: Str) -> Bool` |
 | `isupper` | 判断是否全大写。 | `strings.isupper(self: Str) -> Bool` |
 | `join` | 用当前字符串连接切片中的字符串元素。 | `strings.join(self: Str, parts: Ptr[Slice]) -> Str` |
-| `length` | 字符串长度（直接整数）。 | `strings.length(self: Str) -> Int` |
+| `length` | 字符串长度。 | `strings.length(self: Str) -> Int` |
 | `ljust` | 左对齐填充。 | `strings.ljust(self: Str, width: Int, fillchar: Str = ' ') -> Str` |
 | `lower` | 转换为小写。 | `strings.lower(self: Str) -> Str` |
 | `lstrip` | 去除左侧空白，可指定要去除的字符集。 | `strings.lstrip(self: Str, chars: Str / None = None) -> Str` |
 | `ord` | 字符的 Unicode 码点。 | `strings.ord(char: Str) -> Int` |
 | `replace` | 替换子串。 | `strings.replace(self: Str, old: Str, new: Str, count: Int = -1) -> Str` |
 | `rfind` | 从右侧查找。 | `strings.rfind(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
-| `rindex` | 类似 rfind，但找不到时抛出异常。 | `strings.rindex(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
+| `rindex` | 类似 rfind，但找不到时抛异常。 | `strings.rindex(self: Str, substring: Str, start: Int / None = None, end: Int / None = None) -> Int` |
 | `rjust` | 右对齐填充。 | `strings.rjust(self: Str, width: Int, fillchar: Str = ' ') -> Str` |
 | `rsplit` | 从右侧开始分割。 | `strings.rsplit(self: Str, sep: Str / None = None, maxsplit: Int = -1) -> Ptr[Slice[Str]]` |
 | `rstrip` | 去除右侧空白，可指定要去除的字符集。 | `strings.rstrip(self: Str, chars: Str / None = None) -> Str` |
@@ -192,8 +239,6 @@
 
 ---
 
-<a id="uuid"></a>
-
 ## uuid
 
 | 函数 | 描述 | 签名 |
@@ -201,8 +246,8 @@
 | `bytes` | UUID 的原始字节表示。 | `uuid.bytes(self: Ptr[UUID]) -> Str` |
 | `bytes_le` | UUID 的小端字节序表示（同上，直接返回字符串）。 | `uuid.bytes_le(self: Ptr[UUID]) -> Str` |
 | `format` | UUID 的标准字符串表示。 | `uuid.format(self: Ptr[UUID]) -> Str` |
-| `from_bytes` | 从字节表示（直接字符串）创建 UUID。 | `uuid.from_bytes(data: Str) -> Ptr[UUID]` |
-| `from_bytes_le` | 从小端字节序（直接字符串）创建 UUID。 | `uuid.from_bytes_le(data: Str) -> Ptr[UUID]` |
+| `from_bytes` | 从字节表示创建 UUID。 | `uuid.from_bytes(data: Str) -> Ptr[UUID]` |
+| `from_bytes_le` | 从小端字节序创建 UUID。 | `uuid.from_bytes_le(data: Str) -> Ptr[UUID]` |
 | `from_hex` | 从十六进制字符串创建 UUID。 | `uuid.from_hex(string: Str) -> Ptr[UUID]` |
 | `from_string` | 从标准字符串创建 UUID。 | `uuid.from_string(string: Str) -> Ptr[UUID]` |
 | `hex` | UUID 的 32 字符十六进制字符串。 | `uuid.hex(self: Ptr[UUID]) -> Str` |
@@ -211,47 +256,43 @@
 
 ---
 
-<a id="time"></a>
-
 ## time
+
+> 运行时的 `time` 模块缺少 `timezone`、`tzname`，`strptime` 依赖它们，三条均不可用。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `asctime` | 将时间元组转换为字符串；`0` 表示使用当前时间。 | `time.asctime(timeTuple: Ptr[time] / Int) -> Str` |
+| `asctime` | 将时间元组转换为字符串；传 `0` 取当前时间，否则传指向时间元组的句柄。 | `time.asctime(time_tuple: Ptr[struct_time] / Int) -> Str` |
 | `ctime` | 将时间戳转换为本地时间字符串，省略时使用当前时间。 | `time.ctime(seconds: Int / Float / None = None) -> Str` |
-| `gmtime` | 将时间戳转换为 UTC 时间元组，省略时使用当前时间。 | `time.gmtime(seconds: Int / Float / None = None) -> Ptr[time]` |
-| `localtime` | 将时间戳转换为本地时间元组，省略时使用当前时间。 | `time.localtime(seconds: Int / Float / None = None) -> Ptr[time]` |
-| `mktime` | 将本地时间元组转换为时间戳。 | `time.mktime(timeTuple: Ptr[time]) -> Float` |
-| `strftime` | 按格式格式化时间元组；`timeTuple=0` 表示当前时间。 | `time.strftime(format: Str, timeTuple: Ptr[time] / Int) -> Str` |
-| `strptime` | 将字符串解析为时间元组。 | `time.strptime(string: Str, format: Str = '%a %b %d %H:%M:%S %Y') -> Ptr[time]` |
+| `gmtime` | 将时间戳转换为 UTC 时间元组，省略时使用当前时间。 | `time.gmtime(seconds: Int / Float / None = None) -> Ptr[struct_time]` |
+| `localtime` | 将时间戳转换为本地时间元组，省略时使用当前时间。 | `time.localtime(seconds: Int / Float / None = None) -> Ptr[struct_time]` |
+| `mktime` | 将本地时间元组转换为时间戳。 | `time.mktime(time_tuple: Ptr[struct_time]) -> Float` |
+| `strftime` | 按格式格式化时间元组；传 `0` 取当前时间，否则传指向时间元组的句柄。 | `time.strftime(format: Str, time_tuple: Ptr[struct_time] / Int) -> Str` |
+| `strptime` | 将字符串解析为时间元组。（不可用） | `time.strptime(string: Str, format: Str = '%a %b %d %H:%M:%S %Y') -> Ptr[struct_time]` |
 | `time` | 当前时间戳。 | `time.time() -> Float` |
-| `timezone` | 本地时区与 UTC 的偏移秒数。 | `time.timezone() -> Int` |
-| `tzname` | 本地时区名称元组（标准时区名，夏令时名）。 | `time.tzname() -> Ptr[Tuple[Str, Str]]` |
+| `timezone` | 本地时区与 UTC 的偏移秒数。（不可用） | `time.timezone() -> Int` |
+| `tzname` | 本地时区名称元组（标准时区名，夏令时名）。（不可用） | `time.tzname() -> Ptr[Tuple[Str, Str]]` |
 
 ---
-
-<a id="struct_time"></a>
 
 ## struct_time
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
-| `cast` | 将其他可迭代对象转换为 struct_time。 | `struct_time.cast(obj: Ptr) -> Ptr[time]` |
-| `format` | struct_time 的字符串表示。 | `struct_time.format(self: Ptr[time]) -> Str` |
-| `length` | struct_time 的长度（固定9）。 | `struct_time.length(self: Ptr[time]) -> Int` |
-| `tm_hour` | 获取小时（0-23）。 | `struct_time.tm_hour(self: Ptr[time]) -> Int` |
-| `tm_isdst` | 获取夏令时标志（0否，1是，-1未知）。 | `struct_time.tm_isdst(self: Ptr[time]) -> Int` |
-| `tm_mday` | 获取日（1-31）。 | `struct_time.tm_mday(self: Ptr[time]) -> Int` |
-| `tm_min` | 获取分钟（0-59）。 | `struct_time.tm_min(self: Ptr[time]) -> Int` |
-| `tm_mon` | 获取月份（1-12）。 | `struct_time.tm_mon(self: Ptr[time]) -> Int` |
-| `tm_sec` | 获取秒（0-61）。 | `struct_time.tm_sec(self: Ptr[time]) -> Int` |
-| `tm_wday` | 获取星期几（0-6，0为周一）。 | `struct_time.tm_wday(self: Ptr[time]) -> Int` |
-| `tm_yday` | 获取一年中的第几天（1-366）。 | `struct_time.tm_yday(self: Ptr[time]) -> Int` |
-| `tm_year` | 获取年份。 | `struct_time.tm_year(self: Ptr[time]) -> Int` |
+| `cast` | 将其他可迭代对象转换为 struct_time。 | `struct_time.cast(obj: Ptr) -> Ptr[struct_time]` |
+| `format` | struct_time 的字符串表示。 | `struct_time.format(self: Ptr[struct_time]) -> Str` |
+| `length` | struct_time 的长度（固定9）。 | `struct_time.length(self: Ptr[struct_time]) -> Int` |
+| `tm_hour` | 获取小时（0-23）。 | `struct_time.tm_hour(self: Ptr[struct_time]) -> Int` |
+| `tm_isdst` | 获取夏令时标志（0否，1是，-1未知）。 | `struct_time.tm_isdst(self: Ptr[struct_time]) -> Int` |
+| `tm_mday` | 获取日（1-31）。 | `struct_time.tm_mday(self: Ptr[struct_time]) -> Int` |
+| `tm_min` | 获取分钟（0-59）。 | `struct_time.tm_min(self: Ptr[struct_time]) -> Int` |
+| `tm_mon` | 获取月份（1-12）。 | `struct_time.tm_mon(self: Ptr[struct_time]) -> Int` |
+| `tm_sec` | 获取秒（0-61）。 | `struct_time.tm_sec(self: Ptr[struct_time]) -> Int` |
+| `tm_wday` | 获取星期几（0-6，0为周一）。 | `struct_time.tm_wday(self: Ptr[struct_time]) -> Int` |
+| `tm_yday` | 获取一年中的第几天（1-366）。 | `struct_time.tm_yday(self: Ptr[struct_time]) -> Int` |
+| `tm_year` | 获取年份。 | `struct_time.tm_year(self: Ptr[struct_time]) -> Int` |
 
 ---
-
-<a id="math"></a>
 
 ## math
 
@@ -317,8 +358,6 @@
 
 ---
 
-<a id="random"></a>
-
 ## random
 
 | 函数 | 描述 | 签名 |
@@ -346,23 +385,21 @@
 
 ---
 
-<a id="json"></a>
-
 ## json
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
 | `dumps` | 将句柄指向的对象序列化为 JSON 字符串。除第一个参数外全部可选。 | `json.dumps(obj: Ptr, skipkeys: Bool = False, ensure_ascii: Bool = True, check_circular: Bool = True, allow_nan: Bool = True, indent: Int / Str / None = None, separators: Ptr[Tuple] / None = None, sort_keys: Bool = False) -> Str` |
-| `fast_dumps` | 快速序列化直接值；仅支持基本类型，容器请用 `dumps`。 | `json.fast_dumps(obj: Raw) -> Str` |
-| `fast_loads` | 快速解析 JSON 标量根；容器根会触发返回值类型异常，请用 `loads`。[bug] `null` 实际返回直接 `None`（而非 `Ptr[None]`），经 `{func}` 调用会触发返回值类型异常。 | `json.fast_loads(string: Str) -> Raw / Ptr[None]` |
-| `fix_object` | 修正 JSON 解析结果中的字符串类型，返回新句柄。 | `json.fix_object(obj: Ptr) -> Ptr` |
+| `fast_dumps` | 快速序列化直接值形式；仅支持基本类型，容器请用 `dumps`。 | `json.fast_dumps(obj: Raw) -> Str` |
+| `fast_loads` | 快速解析 JSON 标量根；容器根会触发值类型异常，请用 `loads`。[bug] `null` 实际返回 `None`（而非 `Ptr[None]`），经 `{func}` 调用会触发值类型异常。 | `json.fast_loads(string: Str) -> Raw / Ptr[None]` |
+| `fix_object` | 把 `json.loads` 结果里的 unicode 字符串（含映射的键）就地转成原生 `Str`；不深拷贝，返回原对象的新句柄。 | `json.fix_object(obj: Ptr) -> Ptr` |
 | `loads` | 解析 JSON，返回根对象句柄（对象/数组/标量均支持）。 | `json.loads(string: Str) -> Ptr` |
 
 ---
 
-<a id="binascii"></a>
-
 ## binascii
+
+> 注：本模块输入/输出的是**原始字节串**（Py2 下即原生 `Str`），不是 UTF-8 文本——勿直接交给 `strings.*` 处理（`_force_cast` 会按 UTF-8 解码，随机字节可能抛异常）。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
@@ -372,11 +409,9 @@
 | `b2a_hex` | 将二进制数据编码为十六进制字符串。 | `binascii.b2a_hex(data: Str) -> Str` |
 | `hexlify` | 同 b2a_hex。 | `binascii.hexlify(data: Str) -> Str` |
 
-> 注：本模块输入/输出的是**原始字节串**（Py2 下即原生 `Str`），不是 UTF-8 文本——勿直接交给 `strings.*` 处理（`_force_cast` 会按 UTF-8 解码，随机字节可能抛异常）。
-
-<a id="base64"></a>
-
 ## base64
+
+> 注：与 `binascii` 相同，本模块输入/输出的是**原始字节串**（Py2 下即原生 `Str`），不是 UTF-8 文本——勿直接交给 `strings.*` 处理。
 
 | 函数 | 描述 | 签名 |
 |---|---|---|
@@ -391,11 +426,7 @@
 | `urlsafe_b64decode` | 解码 URL 安全的 Base64 字符串。 | `base64.urlsafe_b64decode(string: Str) -> Str` |
 | `urlsafe_b64encode` | 编码为 URL 安全的 Base64 字符串。 | `base64.urlsafe_b64encode(data: Str) -> Str` |
 
-> 注：与 `binascii` 相同，本模块输入/输出的是**原始字节串**（Py2 下即原生 `Str`），不是 UTF-8 文本——勿直接交给 `strings.*` 处理。
-
 ---
-
-<a id="datetime_datetime"></a>
 
 ## datetime_datetime
 
@@ -430,16 +461,14 @@
 | `replace` | 替换部分字段，年、月、日必选，其余可选，默认均为 0。 | `datetime_datetime.replace(self: Ptr[datetime], year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0, second: Int = 0, microsecond: Int = 0) -> Ptr[datetime]` |
 | `second` | 秒。 | `datetime_datetime.second(self: Ptr[datetime]) -> Int` |
 | `strftime` | 按格式化为字符串。 | `datetime_datetime.strftime(self: Ptr[datetime], format: Str) -> Str` |
-| `strptime` | 从字符串解析为 datetime。 | `datetime_datetime.strptime(dateString: Str, format: Str) -> Ptr[datetime]` |
+| `strptime` | 从字符串解析为 datetime。 | `datetime_datetime.strptime(date_string: Str, format: Str) -> Ptr[datetime]` |
 | `time` | 时间部分，time 句柄。 | `datetime_datetime.time(self: Ptr[datetime]) -> Ptr[time]` |
-| `timetuple` | 时间元组句柄。 | `datetime_datetime.timetuple(self: Ptr[datetime]) -> Ptr[time]` |
+| `timetuple` | 时间元组句柄。 | `datetime_datetime.timetuple(self: Ptr[datetime]) -> Ptr[struct_time]` |
 | `today` | 今天日期（时间部分为0）的 datetime 句柄。 | `datetime_datetime.today() -> Ptr[datetime]` |
 | `toordinal` | Gregorian 序数。 | `datetime_datetime.toordinal(self: Ptr[datetime]) -> Int` |
 | `weekday` | 星期几（0-6）。 | `datetime_datetime.weekday(self: Ptr[datetime]) -> Int` |
 
 ---
-
-<a id="datetime_date"></a>
 
 ## datetime_date
 
@@ -467,15 +496,13 @@
 | `remove_delta` | 减 timedelta。 | `datetime_date.remove_delta(self: Ptr[date], delta: Ptr[timedelta]) -> Ptr[date]` |
 | `replace` | 替换字段。 | `datetime_date.replace(self: Ptr[date], year: Int, month: Int, day: Int) -> Ptr[date]` |
 | `strftime` | 格式化。 | `datetime_date.strftime(self: Ptr[date], format: Str) -> Str` |
-| `timetuple` | 时间元组句柄。 | `datetime_date.timetuple(self: Ptr[date]) -> Ptr[time]` |
+| `timetuple` | 时间元组句柄。 | `datetime_date.timetuple(self: Ptr[date]) -> Ptr[struct_time]` |
 | `today` | 今天日期句柄。 | `datetime_date.today() -> Ptr[date]` |
 | `toordinal` | 序数。 | `datetime_date.toordinal(self: Ptr[date]) -> Int` |
 | `weekday` | 星期几（0-6）。 | `datetime_date.weekday(self: Ptr[date]) -> Int` |
 | `year` | 年份。 | `datetime_date.year(self: Ptr[date]) -> Int` |
 
 ---
-
-<a id="datetime_time"></a>
 
 ## datetime_time
 
@@ -499,8 +526,6 @@
 | `strftime` | 按格式化为字符串。 | `datetime_time.strftime(self: Ptr[time], format: Str) -> Str` |
 
 ---
-
-<a id="datetime_timedelta"></a>
 
 ## datetime_timedelta
 

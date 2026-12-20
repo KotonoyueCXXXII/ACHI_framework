@@ -1,13 +1,10 @@
 /*
+init/main() -> Bool
+
 框架初始化：建立世界级数据根 hpl_storage。
 
 由 achi build 生成的 customfunction call 在导入时调用一次，
 执行上下文由该指令提供（executor = 最近的玩家）。
-
-Args:
-  无。
-Returns:
-  bool  总是返回 True。
 */
 
 worldId = {func, object.deref({func, world.GetLevelId()})}
@@ -19,10 +16,10 @@ if {func, object.is_none(rootPtr)}:
   _ = {func, maps.set(root, 'version', 1)}
   _ = {func, entity.SetExtraData(worldId, 'hpl_storage', root, True, True)}
 else:
-  // 已存在：活引用修改，最后一次 SaveExtraData 统一落盘
+  // 已存在：活引用修改不会标脏，须重新 SetExtraData 才能落盘
   root = rootPtr
   _ = {func, maps.set(root, 'version', 1)}
-  _ = {func, entity.SaveExtraData(worldId)}
+  _ = {func, entity.SetExtraData(worldId, 'hpl_storage', root, True, True)}
 fi
 
 // 导入提示 + 打开示例表单（空服时命令无处执行，属预期行为）

@@ -56,7 +56,7 @@ tiawa
 - 映射 `OnSimTickServerEvent`，约 20 次/秒；
 - 每次触发注入 `args['tick']`，从 `0` 开始，每拍 `+1`；
 - `tick` 是**本次 `await` 的计数器**，不是全局 `tick_count`；
-- 它是语言内置的伪事件，不在 `EVENTS/` 里；检查器直接认；
+- 它是语言内置的伪事件，不在 `LANGUAGE/EVENTS/` 里；检查器直接认；
 - 在 `await` 里它就是一个普通事件分支，不是特殊语法。
 
 ### 2.1 基本用法

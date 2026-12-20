@@ -13,3 +13,9 @@ uninstall.mcfunction
 # setuptools 构建产物
 *.egg-info/
 dist/
+
+# 本地调试环境与个人配置
+_hpl_debug/
+_tools/
+.mcdev.json
+.vscode/c_cpp_properties.json

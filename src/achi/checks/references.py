@@ -72,6 +72,8 @@ def check_form_refs(
         known.update(match.group(2) for match in FORM_ADD_RE.finditer(text))
         for match in FORM_SHOW_RE.finditer(text):
             name = match.group(2)
+            if '{' in name or '}' in name:
+                continue  # strings.format 等模板里的占位符，不是表单名
             if name in known:
                 continue
             line, column = _locate(text, match.start(2))

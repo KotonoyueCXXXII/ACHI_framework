@@ -1,0 +1,31 @@
+/*
+sched/5/2/flush() -> Bool
+
+日志缓冲队列：每 5 个调度拍从队头取一条消息广播；空服时保留队列。
+*/
+
+STATE_ID  = 'my_system'
+QUEUE_KEY = 'log_queue'
+
+queue = {func, entity.GetExtraData(STATE_ID, QUEUE_KEY)}
+if {func, object.is_none(queue)}:
+    return True
+fi
+if {func, slices.length(queue)} == 0:
+    return True
+fi
+if {func, slices.length({func, world.GetPlayerList()})} == 0:
+    return True
+fi
+{func, command.fast_set('@p', True)}
+
+// 出队
+msg  = {func, slices.get(queue, 0)}
+rest = {func, slices.sub(queue, 1, {func, slices.length(queue)})}
+_    = {func, entity.SetExtraData(STATE_ID, QUEUE_KEY, rest, True, False)}
+
+// 广播
+cmd = 'tellraw @a {"rawtext":[{"text":' + {func, json.fast_dumps(msg)} + '}]}'
+_   = {command, cmd}
+
+return True

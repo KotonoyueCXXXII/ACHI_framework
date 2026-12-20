@@ -1,13 +1,17 @@
 """HPL 类型系统与签名类型解析。
 
 类型标注统一为 PascalCase：``Int`` / ``Bool`` / ``Float`` / ``Str`` / ``Any`` /
-``Raw`` / ``DirtyRaw`` / ``None`` / ``Ptr[T]`` / ``Slice[T]`` / ``Map[K, V]`` /
-``Tuple[...]``，联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` /
-``float`` / ``str`` 这几个小写别名，并归一化为 PascalCase。
+``Raw`` / ``None`` / ``Ptr[T]`` / ``Slice[T]`` / ``Map[K, V]`` / ``Tuple[...]``，
+联合用 ``/`` 分隔。为兼容旧文档，也接受 ``int`` / ``bool`` / ``float`` /
+``str`` 这几个小写别名，并归一化为 PascalCase。
 
-``DirtyRaw = Raw / Ptr``：既可能是干净直接值，也可能是句柄。``None`` 不是直接值，
-实际空值以 ``Ptr[None]`` 存在，属于 ``Ptr``，因此也被 ``DirtyRaw`` 接受。``Raw`` 与
-``Ptr`` 确定互斥；``DirtyRaw`` 传给 ``Raw`` / ``Ptr`` 时因无法证明具体是哪一种而放行。
+``Raw`` 是任意基本值：句柄值本身也是整数，所以 ``Ptr[T]`` 可作为 ``Raw`` 使用；
+除 ``Raw`` 外，具体基本类型仍按标注严格检查。``Ptr`` 标注只表示接口将把这个
+整数按句柄解释。可能取直接值或句柄值两种解释时写联合 ``Raw / Ptr``，不再有
+单独的「脏 Raw」类型。``None`` 不是基本值，没有 HPL 字面量：在 HPL 中空值
+只能以 ``Ptr[None]`` 句柄存在，属于 ``Ptr``。签名里的裸 ``None`` 只是记号：
+``= None`` 表示可选参数可省略，``-> None`` 表示不交回值，``Int / None`` 表示
+槽位可能为空。
 
 结构别名（``Pos`` / ``ItemDict`` 等）保留为 ``alias``，不做展开——参与比较时
 按“未知结构”处理，避免误报。
@@ -47,7 +51,6 @@ STR = Type('Str')
 NONE = Type('None')
 ANY = Type('Any')
 RAW = Type('Raw')
-DIRTY_RAW = Type('DirtyRaw')
 PTR = Type('Ptr')
 UNKNOWN = Type('UNKNOWN')
 
@@ -82,8 +85,6 @@ def _resolve_atom(name: str, args: tuple[Type, ...]) -> Type:
         return ANY
     if name == 'Raw':
         return RAW
-    if name == 'DirtyRaw':
-        return DIRTY_RAW
     if name in ('Ptr', 'Slice', 'Set', 'Map', 'Tuple'):
         return Type(name, args)
     return Type('alias', (Type(name),))
@@ -162,15 +163,8 @@ def compatible(expected: Type, actual: Type) -> bool:
         return any(compatible(expected, option) for option in actual.args)
     if expected.name == 'alias' or actual.name == 'alias':
         return True
-    if expected.name == 'DirtyRaw':
-        if actual.name == 'union':
-            return any(compatible(expected, option) for option in actual.args)
-        return actual.name in BASE_NAMES or actual.name in (
-            'Raw', 'Ptr', 'DirtyRaw')
-    if actual.name == 'DirtyRaw':
-        return expected.name == 'DirtyRaw'
     if expected.name == 'Raw':
-        return actual.name in BASE_NAMES
+        return actual.name == 'Raw' or actual.name in BASE_NAMES or actual.name == 'Ptr'
     if expected.name == 'Float' and actual.name == 'Int':
         return True  # Python 语义：Int 可安全用于 Float 位置
     if expected.name != actual.name:
@@ -185,7 +179,7 @@ def compatible(expected: Type, actual: Type) -> bool:
 
 def is_concrete(value: Type) -> bool:
     """是否足以做出“确定不兼容”的判断（排除 Any / 别名 / 未知）。"""
-    if is_unknown(value) or value.name in ('Any', 'Raw', 'DirtyRaw', 'alias'):
+    if is_unknown(value) or value.name in ('Any', 'Raw', 'alias'):
         return False
     if value.name == 'union':
         return all(is_concrete(option) for option in value.args)
@@ -197,12 +191,4 @@ def is_concrete(value: Type) -> bool:
 def definitely_incompatible(expected: Type, actual: Type) -> bool:
     if compatible(expected, actual):
         return False
-
-    # Raw 与 Ptr 确定互斥。裸 None 只是类型参数/默认值标记，不是值；
-    # 实际的 None 值以 Ptr[None] 存在，属于 Ptr。
-    if expected.name == 'Raw' and actual.name == 'Ptr':
-        return True
-    if expected.name == 'Ptr' and actual.name == 'Raw':
-        return True
-
     return is_concrete(expected) and is_concrete(actual)

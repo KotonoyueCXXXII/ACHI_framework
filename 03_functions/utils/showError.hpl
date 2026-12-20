@@ -1,0 +1,12 @@
+/*
+utils/showError(
+  msg: Str
+) -> Bool
+
+把错误文本写入 my_system 的 menu_error_text，并展示 ERROR_REPORT 表单。
+*/
+
+msg = {func, tuple.get(args, 0)}
+_   = {func, entity.SetExtraData('my_system', 'menu_error_text', '§c' + msg, False, False)}
+_   = {command, 'customform show @s ~ ~ ~ @s "ERROR_REPORT"'}
+return True

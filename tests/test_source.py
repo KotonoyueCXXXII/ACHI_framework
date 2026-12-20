@@ -108,8 +108,8 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(init_name(source), 'init/boot')
 
     def test_event_name_strips_order_prefix(self):
-        source = self.source('02_events/00_tick_driver.hpl')
-        self.assertEqual(event_name(source), 'tick_driver')
+        source = self.source('02_events/00_tick_clock.hpl')
+        self.assertEqual(event_name(source), 'tick_clock')
 
     def test_form_name_is_path_and_rejects_override(self):
         source = self.source('04_forms/admin/panel.hpl')

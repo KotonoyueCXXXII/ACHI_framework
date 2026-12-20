@@ -1,0 +1,9 @@
+/*
+sched/600/0/autosave() -> Bool
+
+每 600 个调度拍（约 30 秒）把世界级 ExtraData 落盘一次。
+*/
+
+worldId = {func, object.deref({func, world.GetLevelId()})}
+_ = {func, entity.SaveExtraData(worldId)}
+return True

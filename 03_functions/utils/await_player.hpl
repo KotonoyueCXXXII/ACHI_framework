@@ -1,0 +1,38 @@
+/*
+utils/await_player(
+  funcName: Str
+) -> Task
+
+等待玩家可执行命令后，再调用 funcName 指定的函数。
+*/
+
+// 节奏表：概率上越集中，轮询节奏越密；每轮重建，跨运行的只有下标
+plan = {func, slices.new(20, 10, 10, 15, 20, 20, 25, 25, 30)}
+
+// 载荷取自实参，标识取自上下文
+funcName = {func, tuple.get(args, 0)}
+pid      = {func, command.get_executor()}
+
+// 只有一个实参：本次是直接调用，跳过探测，按首格起跳
+if {func, tuple.length(args)} < 2:
+    gap = {func, slices.get(plan, 0)}
+    _   = {func, gofn(gap, 'utils/await_player', funcName, 1)}
+    return True
+fi
+
+// 迭代：以该玩家为参考实体解析 @s，解析得出实体即就绪
+i     = {func, tuple.get(args, 1)}
+found = {func, entity.GetEntitiesBySelector(pid, '@s')}
+if {func, slices.length(found)}:
+    {func, function.call(funcName, pid)}
+    return True
+fi
+
+// 表已走完：本轮是最后一次探测
+if i >= {func, slices.length(plan)}:
+    {command, 'say 等待玩家就绪超时'}
+    return True
+fi
+
+// 按当前下标取下一次的延迟，下标加一继续迭代
+{func, gofn({func, slices.get(plan, i)}, 'utils/await_player', funcName, i + 1)}

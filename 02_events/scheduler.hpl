@@ -1,0 +1,84 @@
+/*
+Event:
+  OnSimTickServerEvent
+Name:
+  scheduler/tick
+
+全局周期函数调度器
+
+函数名规则：sched/<period>/<phase>/<action>（不再带模块前缀）
+函数表刷新：每 300 拍（15 秒）
+*/
+
+// 状态容器：[tick, 函数名集合, 调度表]
+STATE_ID  = 'my_system'
+STATE_KEY = 'global_scheduler/state'
+PREFIX    = 'sched/'
+SCAN_GAP  = 300
+
+IDX_TICK  = 0
+IDX_NAMES = 1
+IDX_TASKS = 2
+
+state = {func, entity.GetExtraData(STATE_ID, STATE_KEY)}
+if {func, object.is_none(state)}:
+    state = {func, slices.new(0, 0, 0)}
+    {func, slices.ptr_set(state, IDX_NAMES, {func, set.new()})}
+    {func, slices.ptr_set(state, IDX_TASKS, {func, slices.new()})}
+    {func, entity.SetExtraData(STATE_ID, STATE_KEY, state, True, False)}
+fi
+
+tick = {func, slices.get(state, IDX_TICK)}
+
+// 每 15 秒刷新函数表
+if {func, math.mod(tick, SCAN_GAP)} == 0:
+
+    current = {func, function.list()}
+    cached  = {func, slices.ptr_get(state, IDX_NAMES)}
+    diff    = {func, set.symmetric_difference(current, cached)}
+    if {func, set.length(diff)}:
+        tasks = {func, slices.new()}
+        names = {func, slices.cast(current)}
+        for i, {func, slices.length(names)}:
+            name = {func, slices.get(names, i)}
+            if not {func, strings.startswith(name, PREFIX)}:
+                continue
+            fi
+            parts     = {func, strings.split(name, '/')}
+            partCount = {func, slices.length(parts)}
+            if partCount != 4:
+                continue
+            fi
+            periodText = {func, slices.get(parts, 1)}
+            phaseText  = {func, slices.get(parts, 2)}
+            if not {func, strings.isdigit(periodText)} or not {func, strings.isdigit(phaseText)}:
+                continue
+            fi
+            if {func, slices.get(parts, partCount - 1)} == '':
+                continue
+            fi
+            period = int(periodText)
+            phase  = int(phaseText)
+            if period == 0 or phase >= period:
+                continue
+            fi
+            _ = {func, slices.ptr_append(tasks, {func, tuple.new(name, period, phase)})}
+        rof
+        {func, slices.ptr_set(state, IDX_NAMES, current)}
+        {func, slices.ptr_set(state, IDX_TASKS, tasks)}
+    fi
+fi
+
+// 按拍调度
+tasks = {func, slices.ptr_get(state, IDX_TASKS)}
+for i, {func, slices.length(tasks)}:
+    task = {func, slices.ptr_get(tasks, i)}
+    if {func, math.mod(tick, {func, tuple.get(task, 1)})} == {func, tuple.get(task, 2)}:
+        {func, function.try({func, tuple.get(task, 0)})}
+    fi
+rof
+
+// 推进拍号
+_ = {func, slices.set(state, IDX_TICK, tick + 1)}
+
+return True

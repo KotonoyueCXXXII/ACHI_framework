@@ -69,7 +69,7 @@ def collect_sources(
                 and mc_event not in events_catalog:
             errors.append(Diagnostic(
                 source.display,
-                f'未知事件 {mc_event}（见 EVENTS/事件索引表.md）',
+                f'未知事件 {mc_event}（见 LANGUAGE/EVENTS/ 分类文档）',
                 source.header.line('event'),
             ))
         _add(events, event_name(source), source.display,

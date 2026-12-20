@@ -1,15 +1,12 @@
 /*
+example/welcome() -> Bool
+
 示例函数（完整版）：发放一次欢迎礼包，并累计发放次数。
 
 演示要点：
   - 前置分支：异常 / 已领取路径先处理并 return，主线平铺在最后
   - 世界级 ExtraData 单根树：players 子表记已领取，welcomeCount 记总次数
-  - 最后统一 SaveExtraData 落盘
-
-Args:
-  无（由 root 表单的按钮调用）。
-Returns:
-  bool  总是返回 True。
+  - 活引用修改后重新 SetExtraData 标脏并落盘
 */
 
 playerId = {func, command.get_executor()}
@@ -45,10 +42,9 @@ if not {func, maps.exist(rootPtr, 'welcomeCount')}:
 fi
 _ = {func, maps.set(rootPtr, 'welcomeCount', {func, maps.get(rootPtr, 'welcomeCount')} + 1)}
 
-// 世界级数据统一落盘
-_ = {func, entity.SaveExtraData(worldId)}
+// 活引用修改不会标脏，重新 SetExtraData 同一棵根树才能落盘
+_ = {func, entity.SetExtraData(worldId, 'hpl_storage', rootPtr, True, True)}
 
 _ = {func, world.SetCommand('tellraw @s {"rawtext":[{"text":"§a欢迎礼包已发放：面包 x8、火把 x16"}]}', playerId)}
 
 return True
-

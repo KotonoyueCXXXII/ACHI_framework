@@ -1,8 +1,8 @@
 /*
-最小示例表单：按钮 → 函数 → 反馈。
-
 Type:
   long
+
+最小示例表单：按钮 → 函数 → 反馈。
 */
 
 Title:
@@ -37,11 +37,9 @@ OnSubmit:
   return True
 
 OnError:
-  _ = {func, function.call('util/showError', error)}
+  _ = {func, function.call('utils/showError', error)}
 
 OnCancel:
   reason = {ref, int, -1}
-  if reason == 1:
-    _ = {func, gocmd(5, 'customform show @s ~ ~ ~ @s "root"')}
-  fi
+  _ = {func, function.call('utils/onCancelCmd', reason, 'root')}
   return True

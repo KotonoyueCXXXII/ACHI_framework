@@ -10,7 +10,7 @@ from achi.errors import SourceError
 from achi.lang.ast import Assign, Binary, Call, If, Literal, Ref, Unary
 from achi.lang.infer import infer_program
 from achi.lang.parser import parse
-from achi.lang.types import ANY, DIRTY_RAW
+from achi.lang.types import ANY, RAW
 from achi.build.manifest import Manifest
 from achi.paths import Project
 from tests.support import api_catalog, workspace_tempdir
@@ -150,16 +150,17 @@ class InferTests(unittest.TestCase):
         self.assertTrue(any('（funcName）应为 Str，实际是 Int' in m
                             for m in messages), messages)
 
-    def test_function_call_rest_args_and_return_are_dirty_raw(self):
+    def test_function_call_args_and_return_are_raw(self):
         source = (
-            "x = {func, function.call('foo', 1, 'a', True)}\n"
+            "p = {func, maps.new(False)}\n"
+            "x = {func, function.call('foo', 1, 'a', True, p)}\n"
             "y = {func, strings.replace(x, 'a', 'b')}\n"
             "return y\n"
         )
         result = self.infer(source)
         messages = [diagnostic.message for diagnostic in result.diagnostics]
         self.assertEqual(messages, [])
-        self.assertEqual(result.env['x'], DIRTY_RAW)
+        self.assertEqual(result.env['x'], RAW)
 
     def test_undefined_variable(self):
         self.assertTrue(any('变量' in m for m in self.messages('y = x + 1')))
@@ -208,7 +209,7 @@ class InferTests(unittest.TestCase):
         )
         messages = [diagnostic.message for diagnostic in result.diagnostics]
         self.assertFalse(any('args' in m for m in messages))
-        self.assertEqual(result.env['x'], DIRTY_RAW)
+        self.assertEqual(result.env['x'], RAW)
 
 
 class FormLanguageTests(unittest.TestCase):
@@ -255,7 +256,7 @@ class FormLanguageTests(unittest.TestCase):
     def test_onerror_has_error_variable(self):
         body = (
             'OnSubmit:\n  return True\n'
-            'OnError:\n  _ = {func, function.call(\'util/showError\', error)}\n'
+            'OnError:\n  _ = {func, function.call(\'utils/showError\', error)}\n'
         )
         messages = self.messages(body)
         self.assertFalse(any("'error'" in m for m in messages), messages)

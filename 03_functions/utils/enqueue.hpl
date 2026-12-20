@@ -1,0 +1,24 @@
+/*
+utils/enqueue(
+  msg: Str
+) -> Bool
+
+向日志缓冲队列追加一条消息，附 HH:MM:SS 时间前缀。
+*/
+
+STATE_ID  = 'my_system'
+QUEUE_KEY = 'log_queue'
+
+// 时间前缀
+msg = {func, tuple.get(args, 0)}
+msg = {func, time.strftime('%H:%M:%S', {func, time.localtime()})} + '\n' + msg
+
+// 入队
+queue = {func, entity.GetExtraData(STATE_ID, QUEUE_KEY)}
+if {func, object.is_none(queue)}:
+    queue = {func, slices.new()}
+    _     = {func, entity.SetExtraData(STATE_ID, QUEUE_KEY, queue, True, False)}
+fi
+{func, slices.append(queue, msg)}
+
+return True

@@ -1,6 +1,6 @@
 """HPL 词法与语法分析。
 
-语言规则来自 ``LANGUAGE/01_hpl_core.md``，并与上游 form_script 解析器一致：
+语言规则来自 ``LANGUAGE/01_hpl.md``，并与上游 form_script 解析器一致：
 
 * 语句分隔符只有物理换行与 ``|``
 * ``if`` / ``elif`` / ``else`` / ``fi``，``for`` / ``rof``

@@ -1,0 +1,22 @@
+/*
+utils/onCancelCmd(
+  reason: Int,
+  formName: Str
+) -> Bool
+
+供 customform oncancel 使用：reason 为 1 时延迟 20 tick 重新展示指定表单。
+*/
+
+SHOW = 'customform show @s ~ ~ ~ @s "{0}"'
+
+reason   = {func, tuple.get(args, 0)}
+formName = {func, tuple.get(args, 1)}
+if reason == 1:
+    me = {func, command.get_executor()}
+    if not {func, object.deref({func, world.IsEntityAlive(me)})}:
+        return True
+    fi
+    cmd = {func, strings.format(SHOW, formName)}
+    _   = {func, gocmd(20, cmd)}
+fi
+return True

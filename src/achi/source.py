@@ -19,7 +19,7 @@ from achi.paths import SourceRef
 META_RE = re.compile(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$')
 META_KEYS = frozenset({'type', 'event', 'name'})
 
-# 事件文件名前缀：只用于控制注册顺序，不进入侦听器名（00_tick_driver -> tick_driver）
+# 事件文件名前缀：只用于控制注册顺序，不进入侦听器名（00_tick_clock -> tick_clock）
 EVENT_ORDER_PREFIX_RE = re.compile(r'^\d+_')
 
 # 已废弃的 @ 指令：出现时给出迁移提示

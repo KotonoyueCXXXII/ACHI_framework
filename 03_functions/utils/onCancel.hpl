@@ -1,0 +1,19 @@
+/*
+utils/onCancel(
+  reason: Int,
+  funcName: Str
+) -> Bool
+
+供 customform oncancel 使用：reason 为 1 时延迟 20 tick 调用 funcName，实现失败后的自动重试。
+*/
+
+reason   = {func, tuple.get(args, 0)}
+funcName = {func, tuple.get(args, 1)}
+if reason == 1:
+    me = {func, command.get_executor()}
+    if not {func, object.deref({func, world.IsEntityAlive(me)})}:
+        return True
+    fi
+    _ = {func, gofn(20, funcName, me)}
+fi
+return True

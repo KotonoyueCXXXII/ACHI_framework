@@ -1,0 +1,12 @@
+/*
+Type:
+  long
+
+错误报告表单：由 utils/showError 写入 my_system 的 menu_error_text 后展示。
+*/
+
+Title:
+  return '错误报告'
+
+Content:
+  return {func, object.deref({func, entity.GetExtraData('my_system', 'menu_error_text')})}

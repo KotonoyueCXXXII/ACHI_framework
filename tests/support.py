@@ -5,7 +5,6 @@ from __future__ import annotations
 import atexit
 import itertools
 import os
-import re
 import shutil
 from pathlib import Path
 
@@ -15,9 +14,9 @@ from achi.events import load_event_names
 from achi.paths import Project
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLDEN = Path(__file__).resolve().parent / 'golden'
 TEMP_ROOT = ROOT / '.data' / 'tmp'
 SOURCE_DIRS = ('01_init', '02_events', '03_functions', '04_forms')
+FIXED_BUILD_INFO = BuildInfo(1, '2026-10-20 00:32:23')
 
 
 def _cleanup_temp_root() -> None:
@@ -58,19 +57,6 @@ def workspace_tempdir() -> WorkspaceTemp:
         shutil.rmtree(path, ignore_errors=True)
     path.mkdir()
     return WorkspaceTemp(path)
-
-_TIMESTAMP_RE = re.compile(r'编译 #(\d+) @ (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})')
-
-
-def read_golden(name: str) -> str:
-    return (GOLDEN / name).read_text(encoding='utf-8')
-
-
-def golden_build_info() -> BuildInfo:
-    match = _TIMESTAMP_RE.search(read_golden('install.mcfunction.txt'))
-    if match is None:
-        raise AssertionError('golden 文件缺少编译次序/时间戳')
-    return BuildInfo(int(match.group(1)), match.group(2))
 
 
 def api_catalog():

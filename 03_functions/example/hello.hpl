@@ -1,10 +1,7 @@
 /*
-示例函数（最小版）：向调用者发消息，并重新打开示例表单。
+example/hello() -> Bool
 
-Args:
-  无。
-Returns:
-  bool  总是返回 True。
+示例函数（最小版）：向调用者发消息，并重新打开示例表单。
 */
 
 playerId = {func, command.get_executor()}
@@ -15,4 +12,3 @@ _ = {func, world.SetCommand(cmd, playerId)}
 
 _ = {func, world.SetCommand('customform show @s ~ ~ ~ @s "root"', playerId)}
 return True
-

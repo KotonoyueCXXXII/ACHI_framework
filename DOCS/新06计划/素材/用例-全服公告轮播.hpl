@@ -1,0 +1,32 @@
+'
+sched/600/0/announcement/rotate() -> Bool
+
+全服公告轮播：每 600 个调度拍随机发送一条公告，OnSimTickServerEvent 为 20 拍每秒，约 30 秒。
+'
+
+'==== 空服不处理 ===='
+if {func, slices.length({func, world.GetPlayerList()})} == 0:
+    return True
+fi
+_ = {func, command.fast_set('@p', True)}
+
+'==== 公告列表：公告之间空行分隔 ===='
+tpl  = '§e[提示] §f请阅读并遵守服务器规则。
+§7违规行为将受到处理。
+
+§e[提示] §f遇到问题请及时向管理员反馈。
+§7感谢您的配合。
+
+§e[提示] §f请勿破坏其他玩家的建筑。
+§7请共同维护游戏环境。
+
+§e[提示] §f欢迎来到本服。
+§7祝您游戏愉快。'
+msgs = {func, strings.split(tpl, '\n\n')}
+
+'==== 发送 ===='
+msg = {func, object.deref({func, random.choice(msgs)})}
+cmd = 'tellraw @a {"rawtext":[{"text":"' + msg + '"}]}'
+_ = {command, cmd}
+
+return True

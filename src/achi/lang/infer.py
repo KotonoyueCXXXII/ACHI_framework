@@ -41,7 +41,6 @@ from .ast import (
 )
 from .types import (
     BOOL,
-    DIRTY_RAW,
     FLOAT,
     INT,
     STR,
@@ -68,7 +67,7 @@ class InferenceResult:
 
 
 def _type_category(value: Type) -> str:
-    if is_unknown(value) or value.name in ('Raw', 'DirtyRaw', 'alias'):
+    if is_unknown(value) or value.name in ('Raw', 'alias'):
         return 'unknown'
     if value.name == 'union':
         categories = {_type_category(option) for option in value.args}
@@ -242,14 +241,10 @@ class Inferencer:
             self.api_error(
                 call.offset,
                 'maps.new 的 ordered 参数必须显式传入（如 False），'
-                '否则键值错位（07 §5）',
+                '否则键值错位（04a 容器接口）',
             )
         self.check_arity(call, signature, len(argument_types))
         self.check_arguments(call, signature, argument_types)
-        if (call.qualified_name == 'tuple.get' and call.args
-                and isinstance(call.args[0], Identifier)
-                and call.args[0].name == 'args'):
-            return DIRTY_RAW
         return signature.returns
 
     def check_arity(self, call: Call, signature: Signature, actual: int) -> None:

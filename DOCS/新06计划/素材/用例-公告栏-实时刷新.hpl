@@ -1,0 +1,29 @@
+'
+nameplate/refresh(
+  eid: Str
+) -> Task
+
+基于 NPC 名牌的实时状态面板，每 10 tick 刷新。
+'
+eid = {func, tuple.get(args, 0)}
+
+'==== NPC 失活即终止 ===='
+if not {func, object.deref({func, world.IsEntityAlive(eid)})}:
+    return True
+fi
+
+'==== 数据 ===='
+online = {func, slices.length({func, world.GetPlayerList()})}
+frame  = {func, object.deref({func, general.GetServerTickTime()})}
+denom  = {func, math.max(frame, 0.001)}
+tps    = {func, math.min(20.0, 1000.0 / denom)}
+
+'==== 排版 ===='
+text = '§6§l:solid_star: 服务器状态\n'
+text = text + '§8' + '─' * 16 + '\n'
+text = text + {func, strings.format('§e:heart: §f在线 §e{0}   §a:heart: §fTPS §a{1:>4.1f}', online, tps)}
+
+'==== 更新、迭代 ===='
+{func, entity.SetName(eid, text)}
+{func, gofn(10, 'nameplate/refresh', eid)}
+return True

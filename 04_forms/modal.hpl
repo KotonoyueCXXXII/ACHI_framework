@@ -1,4 +1,7 @@
 /*
+Type:
+  modal
+
 示例模态表单：每个元素自带 OnSubmit:（可写多行），最后由全局 OnSubmit: 收尾。
 
 分工：
@@ -9,9 +12,6 @@ ref 写完整语句 {ref, <type>, <索引>}，索引 = 元素段顺序（含 Div
 Input 0 · Dropdown 1 · Toggle 2 · Slider 3 · Divider 4
 插入 / 删除元素时要同步改索引；类型必须与元素匹配（Input→str / Toggle→bool /
 Dropdown→int / Slider→float），解析器会校验索引与类型。
-
-Type:
-  modal
 */
 
 Title:
@@ -104,5 +104,4 @@ OnSubmit:
   return True
 
 OnError:
-  _ = {func, function.call('util/showError', error)}
-
+  _ = {func, function.call('utils/showError', error)}

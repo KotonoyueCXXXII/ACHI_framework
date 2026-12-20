@@ -112,21 +112,13 @@ class CheckFixtureTests(unittest.TestCase):
         })
         self.assertIn("函数 'missing/func' 不存在", self.rendered(report))
 
-    def test_unknown_form_reference(self):
+    def test_customform_commands_are_not_checked(self):
         report = self.check({
             '03_functions/a.hpl': header('Args:', '  无。')
             + "_ = {command, 'customform show @s ~ ~ ~ @s \"missing\"'}\n"
               'return True\n',
         })
-        self.assertIn("表单 'missing' 不存在", self.rendered(report))
-
-    def test_form_reference_template_placeholder_is_not_a_form_name(self):
-        report = self.check({
-            '03_functions/a.hpl': header('Args:', '  无。')
-            + "SHOW = 'customform show @s ~ ~ ~ @s \"{0}\"'\n"
-              'return True\n',
-        })
-        self.assertNotIn('不存在', self.rendered(report))
+        self.assertNotIn('表单', self.rendered(report))
 
 
 if __name__ == '__main__':

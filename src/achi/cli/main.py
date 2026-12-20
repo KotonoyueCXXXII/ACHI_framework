@@ -26,10 +26,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help='校验 function.call 的目标函数是否存在（默认开启；'
              '--no-check-func-refs 关闭）')
     parser.add_argument(
-        '--check-form-refs', action=argparse.BooleanOptionalAction, default=True,
-        help='校验 customform show 引用的表单是否存在（默认开启；'
-             '--no-check-form-refs 关闭）')
-    parser.add_argument(
         '--check-syntax', action=argparse.BooleanOptionalAction, default=True,
         help='校验 HPL 语法结构（默认开启；--no-check-syntax 关闭）')
     parser.add_argument(
@@ -44,7 +40,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def _options(args: argparse.Namespace) -> CheckOptions:
     return CheckOptions(
         func_refs=args.check_func_refs,
-        form_refs=args.check_form_refs,
         syntax=args.check_syntax,
         api=args.check_api,
         types=args.check_types,

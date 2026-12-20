@@ -12,18 +12,16 @@ class ArgumentTests(unittest.TestCase):
     def test_all_checks_enabled_by_default(self):
         args = parse_args([])
         self.assertTrue(args.check_func_refs)
-        self.assertTrue(args.check_form_refs)
         self.assertTrue(args.check_syntax)
         self.assertTrue(args.check_api)
         self.assertTrue(args.check_types)
 
     def test_each_check_can_be_disabled(self):
         args = parse_args([
-            '--no-check-func-refs', '--no-check-form-refs',
-            '--no-check-syntax', '--no-check-api', '--no-check-types',
+            '--no-check-func-refs', '--no-check-syntax',
+            '--no-check-api', '--no-check-types',
         ])
         self.assertFalse(args.check_func_refs)
-        self.assertFalse(args.check_form_refs)
         self.assertFalse(args.check_syntax)
         self.assertFalse(args.check_api)
         self.assertFalse(args.check_types)

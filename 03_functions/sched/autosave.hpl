@@ -1,5 +1,6 @@
 /*
-sched/600/0/autosave() -> Bool
+Name:
+  sched/600/0/autosave
 
 每 600 个调度拍（约 30 秒）把世界级 ExtraData 落盘一次。
 */

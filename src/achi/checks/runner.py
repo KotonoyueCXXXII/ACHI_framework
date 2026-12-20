@@ -13,7 +13,7 @@ from .form_docs import check_form_docs
 from .language import analyze_language
 from .metadata import SourceIndex, collect_sources
 from .options import CheckOptions
-from .references import check_form_refs, check_function_calls
+from .references import check_function_calls
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,12 +81,6 @@ def build_report(
             '检查函数调用目标',
             tuple(check_function_calls(manifest.project, set(index.functions))),
         ))
-    if options.form_refs:
-        groups.append(CheckGroup(
-            '检查表单引用',
-            tuple(check_form_refs(manifest.project, set(index.forms))),
-        ))
-
     if options.syntax or options.api or options.types:
         catalog = api_catalog or default_catalog(str(manifest.project.root))
         language = analyze_language(manifest, catalog)

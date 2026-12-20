@@ -1,4 +1,4 @@
-"""跨文件引用检查：``function.call`` 目标与 ``customform show`` 表单。"""
+"""跨文件引用检查：``function.call`` 目标。"""
 
 from __future__ import annotations
 
@@ -15,12 +15,6 @@ from achi.text import column_at, line_at, mask_comments
 EXCLUDED_SUBDIRS = frozenset({'03_functions/test'})
 
 CALL_RE = re.compile(r"function\.call\('([^']+)'")
-
-# customform show <executor> <x> <y> <z> <player> <name> / customform add <name>
-# 表单名可能被双引号包裹（含 / 的注册名必须引号），故捕获组 1 记录引号、组 2 记名字
-FORM_SHOW_RE = re.compile(
-    r'customform\s+show\s+(?:\S+\s+){5}("?)([^\s"\']+)\1')
-FORM_ADD_RE = re.compile(r'customform\s+add\s+("?)([^\s"\']+)\1')
 
 
 def iter_scanned_sources(
@@ -54,29 +48,4 @@ def check_function_calls(
             line, column = _locate(text, match.start(1))
             errors.append(Diagnostic(
                 display, f"函数 '{name}' 不存在", line, column))
-    return errors
-
-
-def check_form_refs(
-    project: Project, valid_forms: set[str],
-) -> list[Diagnostic]:
-    """检查所有 ``customform show`` 引用的表单是否存在。
-
-    运行时建表（同文件内由 ``customform add`` 注册的表单）一并算作已知，
-    避免把制表器形态误报为缺失。
-    """
-    errors: list[Diagnostic] = []
-    for display, path in iter_scanned_sources(project):
-        text = mask_comments(read_source(path))
-        known = set(valid_forms)
-        known.update(match.group(2) for match in FORM_ADD_RE.finditer(text))
-        for match in FORM_SHOW_RE.finditer(text):
-            name = match.group(2)
-            if '{' in name or '}' in name:
-                continue  # strings.format 等模板里的占位符，不是表单名
-            if name in known:
-                continue
-            line, column = _locate(text, match.start(2))
-            errors.append(Diagnostic(
-                display, f"表单 '{name}' 不存在", line, column))
     return errors

@@ -1,5 +1,5 @@
 /*
-init/main() -> Bool
+main() -> Bool
 
 框架初始化：建立世界级数据根 hpl_storage。
 

@@ -58,7 +58,8 @@ def collect_sources(
             errors.append(exc.diagnostic)
             continue
         _add(forms, name, source.display,
-             source.header.line('type'), '表单', errors)
+             source.header.line('name') if source.header.get('name')
+             else source.header.line('type'), '表单', errors)
 
     for source in manifest.events:
         mc_event = source.header.get('event')

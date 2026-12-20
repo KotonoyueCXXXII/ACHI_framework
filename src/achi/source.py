@@ -19,9 +19,6 @@ from achi.paths import SourceRef
 META_RE = re.compile(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*?)\s*$')
 META_KEYS = frozenset({'type', 'event', 'name'})
 
-# 事件文件名前缀：只用于控制注册顺序，不进入侦听器名（00_tick_clock -> tick_clock）
-EVENT_ORDER_PREFIX_RE = re.compile(r'^\d+_')
-
 # 已废弃的 @ 指令：出现时给出迁移提示
 LEGACY_DIRECTIVE_RE = re.compile(
     r'^@(form|event|name|desc|sub|args|ret|call)\b', re.IGNORECASE)
@@ -141,24 +138,15 @@ def function_name(source: SourceFile) -> str:
 
 
 def init_name(source: SourceFile) -> str:
-    """初始化函数注册名：自动补 ``init/`` 前缀。"""
-    name = source.header.get('name') or source.ref.relative
-    return name if name.startswith('init/') else f'init/{name}'
+    """初始化函数注册名：``Name:`` 优先，否则用文件名。"""
+    return source.header.get('name') or source.ref.stem
 
 
 def form_name(source: SourceFile) -> str:
-    """表单注册名：恒由路径决定，不允许 ``Name:`` 覆盖。"""
-    if source.header.get('name'):
-        raise SourceError(
-            source.display,
-            '表单名由路径决定，不支持 Name:'
-            '（注册名 = 04_forms/ 下的相对路径，要改名请改文件名）',
-            line=source.header.line('name'),
-        )
-    return source.ref.relative
+    """表单注册名：``Name:`` 优先，否则按路径。"""
+    return source.header.get('name') or source.ref.relative
 
 
 def event_name(source: SourceFile) -> str:
-    """事件侦听器名：``Name:`` 优先，否则去点 ``NN_`` 排序前缀。"""
-    return (source.header.get('name')
-            or EVENT_ORDER_PREFIX_RE.sub('', source.ref.stem))
+    """事件侦听器名：``Name:`` 优先，否则用文件名。"""
+    return source.header.get('name') or source.ref.stem

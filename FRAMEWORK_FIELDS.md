@@ -21,14 +21,20 @@ utils/enqueue(
 
 ## 1. 文件头元数据
 
-注册信息写在 `.hpl` 文件开头的块注释中。键独占一行，值写在下一行并缩进。
+注册信息写在 `.hpl` 文件开头的块注释中。键独占一行，值写在下一行并缩进。下面示例列出全部可用字段，按目录只写适用的。
 
 ```hpl
 /*
-用途说明。
+Type:
+  long
 
 Event:
   ServerChatEvent
+
+Name:
+  custom_name
+
+用途说明。
 */
 ```
 
@@ -36,12 +42,12 @@ Event:
 |---|---|---|---|
 | `Event:` | `02_events/` | 是 | 指定 `systemevent listen` 的事件名 |
 | `Type:` | `04_forms/` | 是 | 表单类型：`long` / `modal` / `popup` |
-| `Name:` | `01_init/`、`02_events/`、`03_functions/` | 否 | 覆盖路径推导出的注册名 |
+| `Name:` | `01_init/`、`02_events/`、`03_functions/`、`04_forms/` | 否 | 覆盖默认注册名 |
 
 补充规则：
 
 - 只解析文件开头的第一个块注释
-- 表单不支持 `Name:`，注册名恒等于 `04_forms/` 下的相对路径
+- 默认注册名取路径（如 `04_forms/admin/panel.hpl` → `admin/panel`）；写了 `Name:` 就用 `Name:` 的值，表单也一样
 - `Args:`、`Returns:` 等只作为源码注释，不参与构建
 - `02_events/` 的侦听器由构建**自动补默认 onerror**（[07 §1](DOCS/07_审查清单.md) 模板：`§4事件 - 侦听器` + `error` 文本打到聊天栏），源码里不用写
 - 表单的 `OnError:` 不会自动补，需要自己在表单源文件里写

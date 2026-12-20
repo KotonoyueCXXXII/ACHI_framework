@@ -15,7 +15,7 @@ worldId = {func, object.deref({func, world.GetLevelId()})}
 // 前置：数据根缺失时重建（异常路径要有处理，不能静默退出）
 rootPtr = {func, entity.GetExtraData(worldId, 'hpl_storage')}
 if {func, object.is_none(rootPtr)}:
-  _ = {func, function.call('init/main')}
+  _ = {func, function.call('main')}
   rootPtr = {func, entity.GetExtraData(worldId, 'hpl_storage')}
 fi
 

@@ -100,25 +100,25 @@ class NamingTests(unittest.TestCase):
             '03_functions/x.hpl', header('Name:', '  custom') + 'return True\n')
         self.assertEqual(function_name(source), 'custom')
 
-    def test_init_name_gets_prefix(self):
+    def test_init_name_defaults_to_filename(self):
         source = self.source('01_init/main.hpl')
-        self.assertEqual(init_name(source), 'init/main')
+        self.assertEqual(init_name(source), 'main')
+        source = self.source('01_init/sub/setup.hpl')
+        self.assertEqual(init_name(source), 'setup')
         source = self.source(
             '01_init/setup.hpl', header('Name:', '  boot') + 'return True\n')
-        self.assertEqual(init_name(source), 'init/boot')
+        self.assertEqual(init_name(source), 'boot')
 
-    def test_event_name_strips_order_prefix(self):
+    def test_event_name_defaults_to_filename(self):
         source = self.source('02_events/00_tick_clock.hpl')
-        self.assertEqual(event_name(source), 'tick_clock')
+        self.assertEqual(event_name(source), '00_tick_clock')
 
-    def test_form_name_is_path_and_rejects_override(self):
+    def test_form_name_is_path_or_name_override(self):
         source = self.source('04_forms/admin/panel.hpl')
         self.assertEqual(form_name(source), 'admin/panel')
         source = self.source(
             '04_forms/named.hpl', header('Type: long', 'Name: x') + 'Title:\n')
-        with self.assertRaises(SourceError) as caught:
-            form_name(source)
-        self.assertIn('不支持 Name:', str(caught.exception))
+        self.assertEqual(form_name(source), 'x')
 
     def test_iter_sources_sorted_by_relative_path(self):
         for relative in ('03_functions/z.hpl', '03_functions/a/b.hpl',

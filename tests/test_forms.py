@@ -17,7 +17,7 @@ class ParseTests(unittest.TestCase):
     def test_elements_keep_source_order(self):
         document = parse_form_doc(
             'Title:\n  return 1\nButton:\n  Text:\n    return 2\n'
-            'Label:\n  Label:\n    return 3\n', '<form>')
+            'Label:\n  Text:\n    return 3\n', '<form>')
         self.assertEqual([el.type for el in document.elements],
                          ['button', 'label'])
         self.assertEqual(document.top['title'].lines, ['return 1'])
@@ -80,6 +80,15 @@ class CompileTests(unittest.TestCase):
         self.assertIn(
             'editlongform "admin/panel" title "return \'admin/panel\'"', result)
 
+    def test_label_and_header_use_text_property(self):
+        doc = (
+            'Label:\n  Text:\n    return \'说明\'\n'
+            'Header:\n  Text:\n    return \'标题\'\n'
+        )
+        result = compress(compile_doc(doc))
+        self.assertIn('editlabel "f" 0 label "return \'说明\'"', result)
+        self.assertIn('editlabel "f" 1 header "return \'标题\'"', result)
+
     def test_unknown_form_kind(self):
         with self.assertRaises(SourceError) as caught:
             compile_form('f', 'weird', '', '<form>')
@@ -90,18 +99,40 @@ class CompileTests(unittest.TestCase):
             compile_doc('Content:\n  return 1\n', FormKind.MODAL)
         self.assertIn('modal 表单没有 content', str(caught.exception))
 
-    def test_popup_requires_text(self):
+    def test_popup_buttons_are_top_level_fields(self):
+        doc = (
+            'Button1:\n  return \'确定\'\n'
+            'Button2:\n  return \'取消\'\n'
+            'OnSubmit:\n  return {ref, bool, 1}\n'
+        )
+        result = compress(compile_doc(doc, FormKind.POPUP))
+        self.assertIn('editpopupform "f" button1 "return \'确定\'"', result)
+        self.assertIn('editpopupform "f" button2 "return \'取消\'"', result)
+
+    def test_popup_rejects_nested_button_properties(self):
+        with self.assertRaises(SourceError) as caught:
+            compile_doc(
+                'Button1:\n  Text:\n    return \'确定\'\n',
+                FormKind.POPUP)
+        self.assertIn('Button1: 直接写返回文本的 HPL 代码', str(caught.exception))
+
+    def test_popup_rejects_onselect(self):
         with self.assertRaises(SourceError) as caught:
             compile_doc(
                 'Button1:\n  OnSelect:\n    _ = {command, \'say hi\'}\n',
                 FormKind.POPUP)
-        self.assertIn('Button1: 缺少 Text: 子键', str(caught.exception))
+        self.assertIn('不再使用 Text: / OnSelect:', str(caught.exception))
+
+    def test_button_fields_are_popup_only(self):
+        with self.assertRaises(SourceError) as caught:
+            compile_doc('Button1:\n  return \'确定\'\n')
+        self.assertIn('Button1: 只用于 popup 表单', str(caught.exception))
 
 
 class RefTests(unittest.TestCase):
     def test_long_form_index_counts_only_buttons(self):
         doc = (
-            'Label:\n  Label:\n    return \'说明\'\n'
+            'Label:\n  Text:\n    return \'说明\'\n'
             'Button:\n  Text:\n    return \'a\'\n'
             'Button:\n  Text:\n    return \'b\'\n'
             'OnSubmit:\n  if {ref, bool, 1}:\n    return True\n  fi\n'
@@ -139,15 +170,15 @@ class RefTests(unittest.TestCase):
         self.assertIn('的值类型应为 str', str(caught.exception))
 
     def test_popup_raw_bool(self):
-        doc = ('Button1:\n  Text:\n    return \'ok\'\n'
-               'Button2:\n  Text:\n    return \'no\'\n'
+        doc = ('Button1:\n  return \'ok\'\n'
+               'Button2:\n  return \'no\'\n'
                'OnSubmit:\n  ok = {ref, bool, -1}\n  return True\n')
         result = compress(compile_doc(doc, FormKind.POPUP))
         self.assertIn('{ref, bool, -1}', result)
 
     def test_popup_raw_type_is_bool(self):
-        doc = ('Button1:\n  Text:\n    return \'ok\'\n'
-               'Button2:\n  Text:\n    return \'no\'\n'
+        doc = ('Button1:\n  return \'ok\'\n'
+               'Button2:\n  return \'no\'\n'
                'OnSubmit:\n  ok = {ref, int, -1}\n  return True\n')
         with self.assertRaises(SourceError) as caught:
             compile_doc(doc, FormKind.POPUP)
@@ -183,6 +214,23 @@ class RefTests(unittest.TestCase):
         with self.assertRaises(SourceError) as caught:
             compile_doc(doc)
         self.assertIn('OnSelect: 不能使用 return', str(caught.exception))
+
+    def test_modal_element_onsubmit_gets_arg_ref(self):
+        doc = (
+            'Label:\n  Text:\n    return \'说明\'\n'
+            'Input:\n  Text:\n    return \'i\'\n'
+            '  OnSubmit:\n    name = arg\n'
+            'Divider:\n'
+            'Toggle:\n  Text:\n    return \'t\'\n'
+            '  OnSubmit:\n    flag = arg\n'
+            'OnSubmit:\n  return True\n'
+        )
+        result = compress(compile_doc(doc, FormKind.MODAL))
+        self.assertIn(
+            'arg = {ref, str, 1} | name = arg | '
+            'arg = {ref, bool, 3} | flag = arg',
+            result,
+        )
 
 
 if __name__ == '__main__':

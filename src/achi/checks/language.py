@@ -41,6 +41,8 @@ from achi.text import strip_comments
 TOP_PROPERTY_TYPES: Mapping[str, Type] = {
     'title': STR,
     'content': STR,
+    'button1': STR,
+    'button2': STR,
 }
 
 TEXT_PROPERTIES = frozenset({
@@ -149,7 +151,7 @@ def _analyze_form(
     except SourceError:
         return  # 表单文档错误由 form_docs 检查报告
 
-    for key in ('title', 'content'):
+    for key in TOP_PROPERTY_TYPES:
         block = document.top.get(key)
         if block is not None:
             _analyze_block(
@@ -167,9 +169,11 @@ def _analyze_form(
     shared_env: dict[str, Type] = {}
     for element in document.elements:
         for block in element.props.get('onsubmit', []):
+            block_env = dict(shared_env)
+            block_env['arg'] = DEFAULT_PROPERTY_TYPES.get(element.type, ANY)
             result = _analyze_block(
                 block, catalog, collector, source,
-                allow_ref=True, env=shared_env)
+                allow_ref=True, env=block_env)
             shared_env.update(result.env)
 
     for element in document.elements:

@@ -54,7 +54,7 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_api_type_and_variable_errors(self):
         report = self.check({
-            '03_functions/broken.hpl': header('Args:', '  无。') + (
+            '03_functions/broken.hpl': header('用途说明。') + (
                 'x = {func, mapz.new(False)}\n'
                 "y = {func, strings.replace('a', 1, 'b')}\n"
                 'z = nope + 1\n'
@@ -69,7 +69,7 @@ class CheckFixtureTests(unittest.TestCase):
     def test_form_property_and_ref_errors(self):
         body = (
             'Title:\n  return 1\n'
-            'Label:\n  Label:\n    return \'说明\'\n'
+            'Label:\n  Text:\n    return \'说明\'\n'
             'Button:\n  Text:\n    return \'a\'\n'
             'Button:\n  Text:\n    return \'b\'\n'
             'OnSubmit:\n  if {ref, bool, 2}:\n    return True\n  fi\n'
@@ -90,7 +90,7 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_parse_errors_land_in_syntax_group(self):
         report = self.check({
-            '03_functions/syntax.hpl': header('Args:', '  无。')
+            '03_functions/syntax.hpl': header('用途说明。')
             + 'if x: | return True\n',
         })
         group = next(
@@ -107,14 +107,14 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_unknown_function_call_reference(self):
         report = self.check({
-            '03_functions/a.hpl': header('Args:', '  无。')
+            '03_functions/a.hpl': header('用途说明。')
             + "_ = {func, function.call('missing/func')}\nreturn True\n",
         })
         self.assertIn("函数 'missing/func' 不存在", self.rendered(report))
 
     def test_customform_commands_are_not_checked(self):
         report = self.check({
-            '03_functions/a.hpl': header('Args:', '  无。')
+            '03_functions/a.hpl': header('用途说明。')
             + "_ = {command, 'customform show @s ~ ~ ~ @s \"missing\"'}\n"
               'return True\n',
         })

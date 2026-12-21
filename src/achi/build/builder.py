@@ -28,7 +28,7 @@ from achi.text import compress, escape_command, strip_comments
 
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 
-# 事件回调的默认 onerror（07 §1 模板）：出错时把事件名、侦听器名和 error 打到聊天栏。
+# 事件回调的默认 onerror：出错时把事件名、侦听器名和 error 打到聊天栏。
 # 事件回调不写错误输出就完全静默，因此由构建统一补上；表单走 OnError: 字段。
 # 文本统一交给 json.fast_dumps 编码——error 是多行文本且可能含引号、反斜杠，直接拼进 JSON 会破坏解析。
 EVENT_ONERROR_TEMPLATE = (

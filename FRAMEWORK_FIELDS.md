@@ -6,7 +6,7 @@
 
 框架源码统一用斜杠注释，不用字符串语句充当注释。
 
-- 文件顶部用 `/* ... */`：先写签名或 `Event:` / `Name:` / `Type:` 元数据，空一行后写描述；描述始终放在块注释末尾，不再单列 `Args:` / `Returns:`。
+- 文件顶部用 `/* ... */`：先写签名或 `Event:` / `Name:` / `Type:` 元数据，空一行后写描述；描述始终放在块注释末尾。
 - 正文中的分节说明用 `// 标题`，不加 `====` 之类的装饰线。
 
 ```hpl
@@ -19,7 +19,7 @@ utils/enqueue(
 */
 ```
 
-## 1. 文件头元数据
+## 1. 元数据字段
 
 注册信息写在 `.hpl` 文件开头的块注释中。键独占一行，值写在下一行并缩进。下面示例列出全部可用字段，按目录只写适用的。
 
@@ -47,47 +47,48 @@ Name:
 补充规则：
 
 - 只解析文件开头的第一个块注释
-- 默认注册名取路径（如 `04_forms/admin/panel.hpl` → `admin/panel`）；写了 `Name:` 就用 `Name:` 的值，表单也一样
-- `Args:`、`Returns:` 等只作为源码注释，不参与构建
-- `02_events/` 的侦听器由构建**自动补默认 onerror**（[07 §1](DOCS/07_审查清单.md) 模板：`§4事件 - 侦听器` + `error` 文本打到聊天栏），源码里不用写
-- 表单的 `OnError:` 不会自动补，需要自己在表单源文件里写
+- 默认注册名：`01_init/`、`02_events/` 取文件名，`03_functions/`、`04_forms/` 取相对路径；写了 `Name:` 就用 `Name:` 的值
+`02_events/` 的侦听器由构建**自动补默认 onerror**，源码里不用写。模板中的 `EVENT`、`LISTENER` 会替换为事件名和侦听器名：
 
-## 2. 表单缩进层级
+```hpl
+_ = {func, command.fast_set('@p', True)}
+msg = '§aEVENT - §bLISTENER\n§c' + error
+cmd = 'tellraw @a {"rawtext":[{"text":' + {func, json.fast_dumps(msg)} + '}]}'
+_ = {command, cmd}
+return True
+```
 
-| 缩进 | 内容 |
-|---|---|
-| 0 | 顶层字段或元素段，如 `Title:`、`Button:` |
-| 2 | 元素段内的子键，如 `Text:`、`OnSubmit:` |
-| ≥4 | 子键对应的 HPL 代码行 |
+表单的 `OnError:` 不会自动补，需要自己在表单源文件里写。
+
+## 2. 表单顶层字段
 
 字段名必须使用规范拼写：首字母大写，多词使用驼峰，如 `OnSubmit:`、`StepSlider:`。
-
-## 3. 表单顶层字段
 
 | 字段 | 适用表单 | 生成内容 | 说明 |
 |---|---|---|---|
 | `Title:` | 全部 | `title` 属性 | 省略时默认返回表单名 |
 | `Content:` | `long` / `popup` | `content` 属性 | `modal` 不支持 |
+| `Button1:` | `popup` | `button1` 属性 | 确定按钮文本，代码块直接返回文本 |
+| `Button2:` | `popup` | `button2` 属性 | 取消按钮文本，代码块直接返回文本 |
 | `OnSubmit:` | 全部 | `customform onsubmit` | 提交回调 |
 | `OnCancel:` | 全部 | `customform oncancel` | 关闭回调 |
 | `OnError:` | 全部 | `customform onsubmit` 的第三参数 | 提交回调异常处理；注入 `error` |
 
-### OnSubmit 的执行顺序
+### OnSubmit
 
-表单提交体按固定顺序拼接：
+全局 `OnSubmit:` 是表单提交时执行的代码块，所有表单都可写。它用 `{ref, ...}` 读取提交结果；返回值会被忽略，示例通常仍写 `return True`。
 
-```text
-各元素自己的 OnSubmit（按元素顺序）
-→ 按钮分发链（long Button / popup Button1/2）
-→ 全局 OnSubmit
+```hpl
+OnSubmit:
+  if {ref, bool, 1}:
+    _ = {command, 'say 确定'}
+  else:
+    _ = {command, 'say 取消'}
+  fi
+  return True
 ```
 
-因此：
-
-- 元素级 `OnSubmit:` 负责读取自己的值、校验和归一化
-- 全局 `OnSubmit:` 负责最后的组装、发送和返回
-- `OnSelect:` 由解析器生成 `if / elif` 分发链，是内联分支而不是独立回调
-- `OnSelect:` 中禁止 `return`；否则会提前结束整个提交回调，跳过全局 `OnSubmit`
+这段代码位于整个提交体的最后：在它之前，模态表单各元素的 `OnSubmit:`（见 §4.2）和 `long` 表单按钮的 `OnSelect:` 分发链（见 §4.3）已经按顺序拼入。`{ref, ...}` 的完整写法见 [03 §4.5](LANGUAGE/03_mod.md)。
 
 ### OnCancel
 
@@ -110,101 +111,130 @@ OnError:
   _ = {func, function.call('utils/showError', error)}
 ```
 
-## 4. 表单元素
+## 3. 表单条目元素
 
-| 元素 | 可用表单 | 有值 | 子键 |
-|---|---|---|---|
-| `Button` | `long` | 否 | `Text` / `Icon` / `OnSelect` |
-| `Button1` | `popup` | 否 | `Text` / `OnSelect` |
-| `Button2` | `popup` | 否 | `Text` / `OnSelect` |
-| `Label` | `long` / `modal` | 否 | `Label` |
-| `Header` | `long` / `modal` | 否 | `Header` |
-| `Divider` | `long` / `modal` | 否 | 无 |
-| `Input` | `modal` | 是（str） | `Text` / `Default` / `Placeholder` / `Tooltip` / `OnSubmit` |
-| `Toggle` | `modal` | 是（bool） | `Text` / `Default` / `Tooltip` / `OnSubmit` |
-| `Dropdown` | `modal` | 是（int） | `Text` / `Default` / `Tooltip` / `Option` / `OnSubmit` |
-| `Slider` | `modal` | 是（float） | `Text` / `Default` / `Min` / `Max` / `Step` / `Tooltip` / `OnSubmit` |
-| `StepSlider` | `modal` | 是（int） | `Text` / `Default` / `Tooltip` / `Step` / `OnSubmit` |
+各类表单支持的条目元素（能力与限制见 [03 §4.3](LANGUAGE/03_mod.md)）：
+
+| 适用表单 | 元素 | 术语 | 有值 | 交互 |
+|---|---|---|---|---|
+| `long` | `Button` | 按钮 | 否 | 可以 |
+| `long` / `modal` | `Label` | 普通文本 | 否 | 不可以 |
+| `long` / `modal` | `Header` | 大字文本 | 否 | 不可以 |
+| `long` / `modal` | `Divider` | 分割线 | 否 | 不可以 |
+| `modal` | `Input` | 输入框 | 是（str） | 可以 |
+| `modal` | `Toggle` | 开关 | 是（bool） | 可以 |
+| `modal` | `Dropdown` | 下拉框 | 是（int） | 可以 |
+| `modal` | `Slider` | 隐式步进滑块 | 是（float） | 可以 |
+| `modal` | `StepSlider` | 显式步进滑块 | 是（int） | 可以 |
 
 > 表中“取值类型”是 `{ref, <type>, <index>}` 的语言标记，仍写小写 `str` / `bool` / `int` / `float`；它与类型标注的 PascalCase 是两套写法。
 
-`popup` 使用两个固定按钮元素 `Button1` / `Button2`，不使用通用 `Button` 元素。每个按钮必须写 `Text:`，可选写 `OnSelect:`。
+`popup` 没有条目元素；它的两个按钮是顶层元素，见 §2。
+
+## 4. 表单元素属性字段
+
+各元素的属性支持情况（属性行为与限制见 [03 §4.4](LANGUAGE/03_mod.md)）：
+
+| 元素 | 属性 | 回调 | 子项 |
+|---|---|---|---|
+| `Button` | `Text:` / `Icon:` | `OnSelect:` | 无 |
+| `Label` | `Text:` | 无 | 无 |
+| `Header` | `Text:` | 无 | 无 |
+| `Divider` | 无 | 无 | 无 |
+| `Input` | `Text:` / `Default:` / `Placeholder:` / `Tooltip:` | `OnSubmit:` | 无 |
+| `Toggle` | `Text:` / `Default:` / `Tooltip:` | `OnSubmit:` | 无 |
+| `Dropdown` | `Text:` / `Default:` / `Tooltip:` | `OnSubmit:` | `Option:` |
+| `Slider` | `Text:` / `Default:` / `Min:` / `Max:` / `Step:` / `Tooltip:` | `OnSubmit:` | 无 |
+| `StepSlider` | `Text:` / `Default:` / `Tooltip:` | `OnSubmit:` | `Step:` |
+
+> `Label` 和 `Header` 的显示文本属性都写 `Text:`；底层分别生成 `editlabel ... label` 和 `editlabel ... header`。
+
+### 4.1 元素子项
+
+`Dropdown` 的 `Option:` 和 `StepSlider` 的 `Step:` 是可以重复的子项，每出现一次追加一项，返回值必须是 `Str`。其他属性每个元素只能出现一次。`Slider` 的 `Step:` 是数值属性，不是子项。
 
 ```hpl
-Type:
-  popup
-
-Title:
-  return '确认'
-
-Content:
-  return '要执行吗？'
-
-Button1:
+Dropdown:
   Text:
-    return '确定'
-  OnSelect:
-    _ = {func, function.call('some/confirm')}
+    return '难度'
+  Option:
+    return '简单'
+  Option:
+    return '困难'
 
-Button2:
+StepSlider:
   Text:
-    return '取消'
+    return '速度'
+  Step:
+    return '慢'
+  Step:
+    return '快'
+```
+
+每个 `Option:` 生成一条 `editdropdown ... append`，每个 `Step:` 生成一条 `editstepslider ... append`。
+
+### 4.2 元素级 OnSubmit
+
+模态表单里，编译器会在每个元素的 `OnSubmit:` 开头自动拼一行 `arg = {ref, <type>, <元素索引>}`，然后按元素顺序接上用户代码。`<元素索引>` 按元素段顺序计算（含 `Divider` / `Label` / `Header`）。
+
+源文件：
+
+```hpl
+Input:
+  Text:
+    return '名字'
+  OnSubmit:
+    name = arg
+
+Divider:
+
+Toggle:
+  Text:
+    return '加前缀'
+  OnSubmit:
+    withPrefix = arg
 
 OnSubmit:
-  if {ref, bool, 1}:
-    // Button1 被点击
-  else:
-    // Button2 被点击
-  fi
-  return True
+  return name + ':' + str(withPrefix)
 ```
 
+写进 `install.mcfunction` 的实际一行（表单名 `f`）：
 
-## 5. 元素子键
+```text
+customform onsubmit "f" "arg = {ref, str, 0} | name = arg | arg = {ref, bool, 2} | withPrefix = arg | return name + ':' + str(withPrefix)"
+```
 
-| 子键 | 含义 | 生成指令 |
-|---|---|---|
-| `Text:` | 元素显示文本 | `edit<type> ... text` |
-| `Label:` | 纯文本标签内容 | `editlabel ... label` |
-| `Header:` | 标题文本 | `editlabel ... label` |
-| `Default:` | 默认值 | `edit<type> ... default` |
-| `Placeholder:` | 输入框占位文本 | `editinput ... placeholder` |
-| `Tooltip:` | 悬停提示 | `edit<type> ... tooltip` |
-| `Icon:` | 按钮图标 | `editbutton ... icon` |
-| `Min:` / `Max:` | 滑块最小/最大值 | `editslider ... min/max` |
-| `Step:`（Slider） | 滑块步进间隔 | `editslider ... step` |
-| `Step:`（StepSlider） | 一个步进选项 | `editstepslider ... append` |
-| `Option:` | 下拉框选项 | `editdropdown ... append` |
-| `OnSelect:` | 按钮分支代码 | 进入按钮分发链；禁止 `return`，否则跳过全局 `OnSubmit` |
-| `OnSubmit:` | 有值元素的取值/校验代码 | 拼入提交体；禁止 `return`，否则跳过全局 `OnSubmit` |
+`arg` 在拼接后的回调里是普通变量，会被后面元素依次覆盖；想要其他元素的值，在全局 `OnSubmit:` 里写完整的 `{ref, <type>, <索引>}`。
 
-只有 `Option:` 与 `StepSlider` 的 `Step:` 可以重复；其他字段每处只能出现一次。
+### 4.3 按钮分发链
 
-## 6. `ref` 在元素 OnSubmit 中
+`long` 表单的 `Button:` 可以写 `OnSelect:`。所有按钮的 `OnSelect:` 会被拼成一条 `if / elif {ref, bool, <按钮索引>}` 分发链，放在全局 `OnSubmit:` 之前。
 
-元素级 `OnSubmit:` 读取表单值时，`ref` 必须写完整形式：
+源文件：
 
 ```hpl
-{ref, <type>, <元素索引>}
+Button:
+  Text:
+    return '确认'
+  OnSelect:
+    result = 'confirm'
+
+Button:
+  Text:
+    return '取消'
+  OnSelect:
+    result = 'cancel'
+
+OnSubmit:
+  return result
 ```
 
-- 索引 = 元素段顺序，包含 `Divider` / `Label` / `Header`
-- 类型必须与元素值类型一致
-- 只能读取有值元素；指向无值元素会报错
-- 元素级 `OnSubmit:` 可用多行代码完成取值、判空、范围和格式处理
+写进 `install.mcfunction` 的实际一行（表单名 `f`）：
 
-## 7. 禁止 return 的拼接字段
+```text
+customform onsubmit "f" "if {ref, bool, 0}: | result = 'confirm' | elif {ref, bool, 1}: | result = 'cancel' | fi | return result"
+```
 
-有些字段不是独立回调，而是被框架拼进同一个提交回调。它们内部一旦 `return`，会直接结束整个提交，后面的提交代码不再执行。
+`popup` 的 `Button1:` / `Button2:` 是顶层字段，没有 `OnSelect:`，不会生成分发链。点击结果在全局 `OnSubmit:` 中读取：`{ref, bool, 1}` 是 `Button1`，`{ref, bool, 0}` 是 `Button2`。
 
-| 字段 | 表单 | 原因 |
-|---|---|---|
-| `OnSelect:` | `long` / `popup` | 被拼进按钮分发链，后面还有全局 `OnSubmit` |
-| 元素级 `OnSubmit:` | `modal` | 被拼在各元素提交段中，后面还有按钮链和全局 `OnSubmit` |
-
-规则：
-
-- 这两个字段只做取值、校验、归一化和变量赋值，不要 `return`
-- 需要提前结束逻辑时，用 `if / fi` 控制，把最终结果留给全局 `OnSubmit`
-
-信息表单的 `Button1:` / `Button2:` 中，`Text:` 是按钮文本的渲染属性，必须返回文本；`OnSelect:` 则会被拼进提交体，同样禁止 `return`。
+`OnSelect:` 和元素级 `OnSubmit:` 都不是独立回调，而是拼进同一个提交体的代码块。不要在它们里面 `return`，否则会直接结束整个提交，跳过后面的分发链或全局 `OnSubmit:`。

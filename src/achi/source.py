@@ -1,8 +1,7 @@
 """源文件模型：文件头元数据、正文与注册名推导。
 
 一个 ``.hpl`` 文件对应一个注册项。注册信息写在文件开头的块注释里
-（``Type:`` / ``Event:`` / ``Name:``），值可以写在键的下一行缩进处，
-与 ``Args:`` / ``Returns:`` 的排版一致。
+（``Type:`` / ``Event:`` / ``Name:``），值可以写在键的下一行缩进处。
 """
 
 from __future__ import annotations
@@ -89,7 +88,7 @@ def extract_meta(raw: str, path: str = '<source>') -> Header:
                 continue
             value = match.group(2)
             if not value:
-                # 值写在下一行并缩进（与 Args: / Returns: 同一风格）
+                # 值写在下一行并缩进
                 for following in comment_lines[offset + 1:]:
                     if not following.strip():
                         continue

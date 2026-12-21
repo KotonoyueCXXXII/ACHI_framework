@@ -64,8 +64,8 @@ class ElementSpec:
 
 ELEMENTS: dict[str, ElementSpec] = {
     'button': ElementSpec('button', 'editbutton', ('text', 'icon', 'onselect')),
-    'label': ElementSpec('label', 'editlabel', ('label',)),
-    'header': ElementSpec('header', 'editlabel', ('header',)),
+    'label': ElementSpec('label', 'editlabel', ('text',)),
+    'header': ElementSpec('header', 'editlabel', ('text',)),
     'divider': ElementSpec('divider'),
     'input': ElementSpec(
         'input', 'editinput',
@@ -85,10 +85,6 @@ ELEMENTS: dict[str, ElementSpec] = {
         'stepslider', 'editstepslider',
         ('text', 'default', 'tooltip', 'step'),
         repeatable_props=('step',), value_type='int'),
-    'button1': ElementSpec(
-        'button1', props=('text', 'onselect'), appendable=False),
-    'button2': ElementSpec(
-        'button2', props=('text', 'onselect'), appendable=False),
 }
 
 _EDIT_PREFIX = {
@@ -103,14 +99,17 @@ _ALLOWED_ELEMENTS = {
         'input', 'toggle', 'dropdown', 'slider', 'stepslider',
         'label', 'header', 'divider',
     }),
-    FormKind.POPUP: frozenset({'button1', 'button2'}),
+    FormKind.POPUP: frozenset(),
 }
 
 # 元素段里允许写入 ``OnSubmit:`` 的元素（即带用户取值的元素）
 VALUE_ELEMENTS = frozenset(
     name for name, spec in ELEMENTS.items() if spec.value_type)
 
-TOP_KEYS = frozenset({'title', 'content', 'onsubmit', 'oncancel', 'onerror'})
+TOP_KEYS = frozenset({
+    'title', 'content', 'button1', 'button2',
+    'onsubmit', 'oncancel', 'onerror',
+})
 
 # 键的规范拼写：源文件里一律首字母大写（多词用驼峰，与 OnSubmit: 一致）
 KEY_CANON = {
@@ -277,6 +276,20 @@ def _validate_elements(kind: FormKind, document: FormDocument, path: str) -> Non
     if kind is FormKind.MODAL and 'content' in document.top:
         raise SourceError(
             path, 'modal 表单没有 content', document.top['content'].line)
+    for key in ('button1', 'button2'):
+        block = document.top.get(key)
+        if block is None:
+            continue
+        if kind is not FormKind.POPUP:
+            raise SourceError(
+                path, f'{KEY_CANON[key]}: 只用于 popup 表单', block.line)
+        if block.lines and block.lines[0].lower() in ('text:', 'onselect:'):
+            raise SourceError(
+                path,
+                f'{KEY_CANON[key]}: 直接写返回文本的 HPL 代码，'
+                '不再使用 Text: / OnSelect:',
+                block.line,
+            )
 
 
 class RefScope(StrEnum):
@@ -392,7 +405,7 @@ def _append_dispatch_chain(
 
 
 def _build_dispatch_chain(
-    kind: FormKind, document: FormDocument, path: str,
+    document: FormDocument, path: str,
 ) -> list[str]:
     chain: list[str] = []
 
@@ -412,15 +425,9 @@ def _build_dispatch_chain(
         _append_dispatch_chain(
             chain, 'if' if not chain else 'elif', index, '\n'.join(codes))
 
-    if kind is FormKind.POPUP:
-        by_type = {element.type: element for element in document.elements}
-        for name, index in (('button1', 1), ('button2', 0)):
-            if name in by_type:
-                on_select(by_type[name], index)
-    else:
-        for ordinal, element in enumerate(
-                (el for el in document.elements if el.type == 'button')):
-            on_select(element, ordinal)
+    for ordinal, element in enumerate(
+            (el for el in document.elements if el.type == 'button')):
+        on_select(element, ordinal)
 
     if chain:
         chain.append('fi')
@@ -451,19 +458,11 @@ def compile_form(
         lines.append(f'{prefix} {quoted} content "{body}"')
 
     if kind is FormKind.POPUP:
-        seen: set[str] = set()
-        for element in document.elements:
-            if element.type in seen:
-                raise SourceError(
-                    path, f'{KEY_CANON[element.type]}: 重复出现', element.line)
-            seen.add(element.type)
-            blocks = element.props.get('text')
-            if not blocks:
-                raise SourceError(
-                    path, f'{KEY_CANON[element.type]}: 缺少 Text: 子键',
-                    element.line)
-            body = escape_command(code_block(blocks[0], path))
-            lines.append(f'editpopupform {quoted} {element.type} "{body}"')
+        for key in ('button1', 'button2'):
+            block = document.top.get(key)
+            if block is not None:
+                body = escape_command(code_block(block, path))
+                lines.append(f'editpopupform {quoted} {key} "{body}"')
     else:
         lines.extend(
             f'{prefix} {quoted} append {element.type}'
@@ -481,11 +480,13 @@ def compile_form(
             for block in blocks:
                 body = escape_command(code_block(block, path))
                 action = 'append' if prop in repeatable else prop
+                if prop == 'text' and element.type in ('label', 'header'):
+                    action = element.type
                 lines.append(f'{command} {quoted} {index} {action} "{body}"')
 
     body_parts: list[str] = []
 
-    for element in document.elements:
+    for index, element in enumerate(document.elements):
         for block in element.props.get('onsubmit', []):
             code = code_block(block, path)
             if has_return_statement(code):
@@ -496,9 +497,11 @@ def compile_form(
                     block.line,
                 )
             validate_refs(code, kind, document, path, base_line=block.line)
-            body_parts.append(code)
+            value_type = ELEMENTS[element.type].value_type
+            body_parts.append(
+                f'arg = {{ref, {value_type}, {index}}}\n{code}')
 
-    dispatch = _build_dispatch_chain(kind, document, path)
+    dispatch = _build_dispatch_chain(document, path)
     if dispatch:
         body_parts.append('\n'.join(dispatch))
 

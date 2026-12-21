@@ -61,7 +61,7 @@ class HeaderTests(unittest.TestCase):
     def test_legacy_directive_reported(self):
         project = self.write(
             '03_functions/old.hpl',
-            header('Args:') + '@event ServerChatEvent\nreturn True\n')
+            header('用途说明。') + '@event ServerChatEvent\nreturn True\n')
         source = next(project.iter_sources('03_functions'))
         with self.assertRaises(SourceError) as caught:
             load_source(source)

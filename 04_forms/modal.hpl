@@ -8,10 +8,8 @@ Type:
   - 元素段：读自己的值 + 校验 / 归一化，把结果留在变量里（多行代码都写在这里）
   - 全局 OnSubmit:：只负责组装与发送
 
-ref 写完整语句 {ref, <type>, <索引>}，索引 = 元素段顺序（含 Divider）：
-Input 0 · Dropdown 1 · Toggle 2 · Slider 3 · Divider 4
-插入 / 删除元素时要同步改索引；类型必须与元素匹配（Input→str / Toggle→bool /
-Dropdown→int / Slider→float），解析器会校验索引与类型。
+每个元素级 OnSubmit: 开头都会自动注入 arg（当前元素的值），直接写 name = arg 即可；
+索引由编译器按元素段顺序计算，无需手写 {ref, ...}。
 */
 
 Title:
@@ -26,7 +24,7 @@ Input:
     return '提交后按下面的范围广播'
   OnSubmit:
     // 取值 → 去空白 → 空内容兜底
-    msg = {ref, str, 0}
+    msg = arg
     msg = {func, strings.strip(msg)}
     if msg == '':
       msg = '（空消息）'
@@ -46,7 +44,7 @@ Dropdown:
     return 0
   OnSubmit:
     // 取值 → 映射成目标选择器
-    scope = {ref, int, 1}
+    scope = arg
     target = '@a'
     if scope == 1:
       target = '@s'
@@ -59,7 +57,7 @@ Toggle:
     return True
   OnSubmit:
     // 取值 → 映射成前缀文本
-    withPrefix = {ref, bool, 2}
+    withPrefix = arg
     head = '§7'
     if withPrefix:
       head = '§b[Achi] §r'
@@ -78,7 +76,7 @@ Slider:
     return 1.0
   OnSubmit:
     // 取值 → 夹到合法区间 → 转 int（循环次数必须是 int）
-    times = {ref, float, 3}
+    times = arg
     if times < 1.0:
       times = 1.0
     fi

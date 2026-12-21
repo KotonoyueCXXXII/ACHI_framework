@@ -50,7 +50,7 @@ class BuildTests(unittest.TestCase):
     def test_failed_checks_stop_before_install(self):
         bad = self.destination / '03_functions' / 'bad.hpl'
         bad.write_text(
-            '/*\nArgs:\n  无。\n*/\nx = 1 + \'a\'\nreturn True\n',
+            '/*\n用途说明。\n*/\nx = 1 + \'a\'\nreturn True\n',
             encoding='utf-8')
         with self.assertRaises(BuildFailed) as caught:
             build(

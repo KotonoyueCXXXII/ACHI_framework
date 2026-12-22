@@ -74,6 +74,8 @@ Name:
 
 完整字段和表单 DSL 见 [FRAMEWORK_FIELDS.md](FRAMEWORK_FIELDS.md)。示例见 `03_functions/example/` 和 `04_forms/`。
 
+`03_functions/` 中的跨行字符串字面量会在构建时自动把物理换行转成 `\n` 转义，续行中的空格原样保留。`01_init/`、`02_events/`、`04_forms/` 不启用这项处理。
+
 ## 检查
 
 `achi check` 做六组检查：元数据与命名、表单文档、函数引用、HPL 语法、API 调用、类型。任一组失败，`build` 会在写出 `install.mcfunction` 前中止。检查可以单项关闭，例如 `achi build --no-check-types`，参数见 `achi build --help`。

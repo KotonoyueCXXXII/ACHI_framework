@@ -47,6 +47,22 @@ class BuildTests(unittest.TestCase):
         build(self.project, info=FIXED_BUILD_INFO, options=NO_LANGUAGE_CHECKS)
         self.assertFalse(self.project.counter_path.exists())
 
+    def test_function_multiline_literal_is_escaped(self):
+        path = self.destination / '03_functions' / 'multiline.hpl'
+        path.write_text(
+            '/*\n用途说明。\n*/\n'
+            "msg = '第一行\n    第二行'\n"
+            'return msg\n',
+            encoding='utf-8',
+        )
+        result = build(
+            self.project, info=FIXED_BUILD_INFO, options=NO_LANGUAGE_CHECKS)
+        self.assertIn(
+            'customfunction add "multiline" '
+            '"msg = \'第一行\\\\n    第二行\' | return msg"',
+            result.install,
+        )
+
     def test_failed_checks_stop_before_install(self):
         bad = self.destination / '03_functions' / 'bad.hpl'
         bad.write_text(

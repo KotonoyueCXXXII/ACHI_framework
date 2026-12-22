@@ -19,3 +19,6 @@ _hpl_debug/
 _tools/
 .mcdev.json
 .vscode/c_cpp_properties.json
+
+# 归档与讨论稿不纳入版本控制
+DOCS/

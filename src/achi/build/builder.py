@@ -24,7 +24,7 @@ from .registry import (
     write_uninstall,
 )
 from achi.source import SourceFile, event_name, form_name, init_name, function_name
-from achi.text import compress, escape_command, strip_comments
+from achi.text import compress, escape_command, escape_multiline_strings, strip_comments
 
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 
@@ -85,10 +85,14 @@ def _expand_body(source: SourceFile) -> str:
     return strip_comments(source.text, source.display).strip()
 
 
-def _function_instructions(source: SourceFile, name: str) -> list[str]:
+def _function_instructions(
+    source: SourceFile, name: str, *, escape_multiline: bool = False,
+) -> list[str]:
     body = _expand_body(source)
     if not body:
         raise SourceError(source.display, f'函数 {name} 为空')
+    if escape_multiline:
+        body = escape_multiline_strings(body)
     return [
         f'customfunction remove "{name}"',
         f'customfunction add "{name}" "{compress(escape_command(body))}"',
@@ -138,7 +142,9 @@ def process_events(manifest: Manifest) -> list[str]:
 def process_functions(manifest: Manifest) -> list[str]:
     parts: list[str] = []
     for source in manifest.functions:
-        parts.extend(_function_instructions(source, function_name(source)))
+        # 按约定只在 03_functions/ 启用跨行字符串字面量的换行转义。
+        parts.extend(_function_instructions(
+            source, function_name(source), escape_multiline=True))
     return parts
 
 

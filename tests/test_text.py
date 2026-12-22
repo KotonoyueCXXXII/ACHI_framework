@@ -8,6 +8,7 @@ from achi.errors import SourceError
 from achi.text import (
     compress,
     escape_command,
+    escape_multiline_strings,
     has_return_statement,
     mask_comments,
     mask_strings,
@@ -21,6 +22,22 @@ class EscapeTests(unittest.TestCase):
 
     def test_plain_text_unchanged(self):
         self.assertEqual(escape_command('§a你好'), '§a你好')
+
+
+class MultilineStringTests(unittest.TestCase):
+    def test_newlines_inside_literal_become_escapes(self):
+        text = "msg = '第一行\n    第二行'\nreturn msg"
+        self.assertEqual(
+            escape_multiline_strings(text),
+            "msg = '第一行\\n    第二行'\nreturn msg",
+        )
+
+    def test_existing_escapes_and_code_newlines_are_kept(self):
+        text = "x = 'a\\nb'\ny = 'c\nd'"
+        self.assertEqual(
+            escape_multiline_strings(text),
+            "x = 'a\\nb'\ny = 'c\\nd'",
+        )
 
 
 class CompressTests(unittest.TestCase):

@@ -163,6 +163,19 @@ def escape_command(text: str) -> str:
     return text.replace('\\', '\\\\').replace('"', '\\"')
 
 
+def escape_multiline_strings(text: str) -> str:
+    """把字符串字面量内的物理换行改为 ``\\n`` 转义，其余字符原样保留。"""
+    chunks: list[str] = []
+    for segment in scan(text):
+        chunk = text[segment.start:segment.end]
+        chunks.append(
+            chunk.replace('\n', '\\n')
+            if segment.kind is SegmentKind.STRING
+            else chunk
+        )
+    return ''.join(chunks)
+
+
 def _compress_body(body: str) -> str:
     lines = (line.strip() for line in body.splitlines())
     return ' | '.join(

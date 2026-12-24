@@ -163,6 +163,32 @@ def escape_command(text: str) -> str:
     return text.replace('\\', '\\\\').replace('"', '\\"')
 
 
+def quote_command(text: str) -> str:
+    """把文本变成一个 MC 指令的双引号字符串参数。"""
+    return f'"{escape_command(text)}"'
+
+
+def unescape_command(text: str) -> str:
+    """还原双引号参数内部的文本（不含最外层引号）。"""
+    chunks: list[str] = []
+    index = 0
+    while index < len(text):
+        if text[index] == '\\' and index + 1 < len(text):
+            index += 1
+        chunks.append(text[index])
+        index += 1
+    return ''.join(chunks)
+
+
+def escape_hpl_string(text: str) -> str:
+    """转义要嵌入 HPL 单引号字面量的文本。"""
+    return (
+        text.replace('\\', '\\\\')
+        .replace("'", "\\'")
+        .replace('\n', '\\n')
+    )
+
+
 def escape_multiline_strings(text: str) -> str:
     """把字符串字面量内的物理换行改为 ``\\n`` 转义，其余字符原样保留。"""
     chunks: list[str] = []

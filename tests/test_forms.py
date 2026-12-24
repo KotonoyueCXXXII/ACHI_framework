@@ -6,7 +6,7 @@ import unittest
 
 from achi.errors import SourceError
 from achi.forms import FormKind, compile_form, parse_form_doc
-from achi.text import compress
+from achi.text import compress, escape_hpl_string, quote_command
 
 
 def compile_doc(doc: str, kind: FormKind = FormKind.LONG, name: str = 'f'):
@@ -79,6 +79,18 @@ class CompileTests(unittest.TestCase):
             'Button:\n  Text:\n    return \'a\'\n', name='admin/panel')
         self.assertIn(
             'editlongform "admin/panel" title "return \'admin/panel\'"', result)
+
+    def test_special_form_name_is_escaped_in_registration_and_title(self):
+        name = 'a\'b"c\\d'
+        result = compress(compile_doc(
+            'Button:\n  Text:\n    return \'a\'\n', name=name))
+        quoted = quote_command(name)
+        self.assertIn(f'customform remove {quoted}', result)
+        self.assertIn(f'customform add {quoted} long', result)
+        self.assertIn(f'customform save {quoted}', result)
+        title = f"return '{escape_hpl_string(name)}'"
+        self.assertIn(
+            f'editlongform {quoted} title {quote_command(title)}', result)
 
     def test_label_and_header_use_text_property(self):
         doc = (

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Iterable
 
 from achi.paths import Project
+from achi.text import quote_command, unescape_command
 
 _REGISTRY_KEYS = ('events', 'functions', 'forms')
 
@@ -59,6 +60,13 @@ def next_build_count(project: Project) -> int:
 
 def seed_from_uninstall(path: Path) -> Registry:
     """从旧卸载脚本解析历史注册名（清单丢失时的恢复种子）。"""
+    def read_name(argument: str) -> str:
+        argument = argument.strip()
+        if (len(argument) >= 2 and argument[0] == '"'
+                and argument[-1] == '"'):
+            return unescape_command(argument[1:-1])
+        return argument
+
     registry = Registry()
     if not path.exists():
         return registry
@@ -66,14 +74,14 @@ def seed_from_uninstall(path: Path) -> Registry:
         for line in handle:
             line = line.strip()
             if line.startswith('systemevent destroy '):
-                registry.events.append(
-                    line.removeprefix('systemevent destroy ').strip('"'))
+                registry.events.append(read_name(
+                    line.removeprefix('systemevent destroy ')))
             elif line.startswith('customfunction remove '):
-                registry.functions.append(
-                    line.removeprefix('customfunction remove ').strip('"'))
+                registry.functions.append(read_name(
+                    line.removeprefix('customfunction remove ')))
             elif line.startswith('customform remove '):
-                registry.forms.append(
-                    line.removeprefix('customform remove ').strip('"'))
+                registry.forms.append(read_name(
+                    line.removeprefix('customform remove ')))
     return registry
 
 
@@ -116,11 +124,16 @@ def render_uninstall(registry: Registry, count: int, timestamp: str) -> str:
         '# ── 销毁所有系统事件 ──',
     ]
     lines.extend(
-        f'systemevent destroy "{name}"' for name in registry.events)
+        f'systemevent destroy {quote_command(name)}'
+        for name in registry.events)
     lines.extend(['', '# ── 移除所有自定义函数 ──'])
-    lines.extend(f'customfunction remove "{name}"' for name in registry.functions)
+    lines.extend(
+        f'customfunction remove {quote_command(name)}'
+        for name in registry.functions)
     lines.extend(['', '# ── 移除所有表单 ──'])
-    lines.extend(f'customform remove "{name}"' for name in registry.forms)
+    lines.extend(
+        f'customform remove {quote_command(name)}'
+        for name in registry.forms)
     lines.extend([
         '',
         'tellraw @a {"rawtext":[{"text":"§a--------------------\\n§aAchi 脚本文件已卸载完成。\\n§e--------------------"}]}',

@@ -24,7 +24,14 @@ from .registry import (
     write_uninstall,
 )
 from achi.source import SourceFile, event_name, form_name, init_name, function_name
-from achi.text import compress, escape_command, escape_multiline_strings, strip_comments
+from achi.text import (
+    compress,
+    escape_command,
+    escape_hpl_string,
+    escape_multiline_strings,
+    quote_command,
+    strip_comments,
+)
 
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 
@@ -41,13 +48,12 @@ EVENT_ONERROR_TEMPLATE = (
 
 
 def _event_onerror(mc_event: str, listener: str) -> str:
-    """生成事件的默认 onerror 文本（已转义并压缩）。"""
-    body = (
+    """生成事件的默认 onerror 代码（未做命令层转义）。"""
+    return (
         EVENT_ONERROR_TEMPLATE
-        .replace('EVENT', mc_event)
-        .replace('LISTENER', listener)
+        .replace('EVENT', escape_hpl_string(mc_event))
+        .replace('LISTENER', escape_hpl_string(listener))
     )
-    return compress(escape_command(body))
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,8 +100,9 @@ def _function_instructions(
     if escape_multiline:
         body = escape_multiline_strings(body)
     return [
-        f'customfunction remove "{name}"',
-        f'customfunction add "{name}" "{compress(escape_command(body))}"',
+        f'customfunction remove {quote_command(name)}',
+        f'customfunction add {quote_command(name)} '
+        f'"{compress(escape_command(body))}"',
     ]
 
 
@@ -131,11 +138,12 @@ def process_events(manifest: Manifest) -> list[str]:
         body = _expand_body(source)
         if not body:
             raise SourceError(source.display, '事件处理代码为空')
-        parts.append(f'systemevent destroy "{name}"')
+        parts.append(f'systemevent destroy {quote_command(name)}')
         parts.append(
-            f'systemevent listen "{mc_event}" "{name}" '
+            f'systemevent listen {quote_command(mc_event)} '
+            f'{quote_command(name)} '
             f'"{compress(escape_command(body))}" '
-            f'"{_event_onerror(mc_event, name)}"')
+            f'"{compress(escape_command(_event_onerror(mc_event, name)))}"')
     return parts
 
 
@@ -165,7 +173,7 @@ def process_forms(manifest: Manifest) -> list[str]:
 
 def process_init_call(manifest: Manifest) -> list[str]:
     return [
-        f'customfunction call @p ~ ~ ~ "{init_name(source)}"'
+        f'customfunction call @p ~ ~ ~ {quote_command(init_name(source))}'
         for source in manifest.init
     ]
 

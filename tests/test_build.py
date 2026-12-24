@@ -8,6 +8,7 @@ from pathlib import Path
 from achi.build.builder import BuildFailed, build
 from achi.build.registry import seed_from_uninstall
 from achi.checks import CheckOptions
+from achi.text import quote_command
 from tests.support import (
     FIXED_BUILD_INFO,
     copy_framework_sources,
@@ -93,6 +94,51 @@ class BuildTests(unittest.TestCase):
         registry = seed_from_uninstall(uninstall)
         self.assertEqual(registry.events, ['demo/quoted_listener'])
         self.assertEqual(registry.functions, ['demo/func'])
+
+    def test_registration_names_are_escaped_as_command_arguments(self):
+        event_name = 'demo/ev"ent\\name'
+        function_name = 'demo/fn"unc\\name'
+        init_name = 'demo/init"ial\\name'
+        form_name = 'demo/fm"orm\\name'
+        (self.destination / '02_events' / 'escape.hpl').write_text(
+            '/*\nEvent:\n  AddEntityServerEvent\nName:\n  '
+            f'{event_name}\n*/\nreturn True\n', encoding='utf-8')
+        for folder, name in (
+                ('03_functions', function_name), ('01_init', init_name)):
+            (self.destination / folder / 'escape.hpl').write_text(
+                f'/*\nName:\n  {name}\n*/\nreturn True\n',
+                encoding='utf-8')
+        (self.destination / '04_forms' / 'escape.hpl').write_text(
+            '/*\nType: popup\nName:\n  '
+            f'{form_name}\n*/\nTitle:\n  return \'ok\'\n',
+            encoding='utf-8')
+
+        result = build(
+            self.project, info=FIXED_BUILD_INFO, options=NO_LANGUAGE_CHECKS)
+        escaped_event = quote_command(event_name)
+        escaped_form = quote_command(form_name)
+        self.assertIn(
+            f'systemevent destroy {escaped_event}', result.install)
+        self.assertIn(
+            f'systemevent listen "AddEntityServerEvent" {escaped_event}',
+            result.install)
+        for name in (function_name, init_name):
+            self.assertIn(
+                f'customfunction remove {quote_command(name)}',
+                result.install)
+        self.assertIn(
+            f'customfunction call @p ~ ~ ~ {quote_command(init_name)}',
+            result.install)
+        self.assertIn(
+            f'customform add {escaped_form} popup', result.install)
+        self.assertIn(
+            f'customform save {escaped_form}', result.install)
+
+        seeded = seed_from_uninstall(self.project.uninstall_path)
+        self.assertIn(event_name, seeded.events)
+        self.assertIn(function_name, seeded.functions)
+        self.assertIn(init_name, seeded.functions)
+        self.assertIn(form_name, seeded.forms)
 
     def test_failed_checks_stop_before_install(self):
         bad = self.destination / '03_functions' / 'bad.hpl'

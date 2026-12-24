@@ -8,11 +8,14 @@ from achi.errors import SourceError
 from achi.text import (
     compress,
     escape_command,
+    escape_hpl_string,
     escape_multiline_strings,
     has_return_statement,
     mask_comments,
     mask_strings,
+    quote_command,
     strip_comments,
+    unescape_command,
 )
 
 
@@ -22,6 +25,15 @@ class EscapeTests(unittest.TestCase):
 
     def test_plain_text_unchanged(self):
         self.assertEqual(escape_command('§a你好'), '§a你好')
+
+    def test_quote_command_and_unescape_round_trip(self):
+        text = 'a\\b"c'
+        quoted = quote_command(text)
+        self.assertEqual(quoted, '"a\\\\b\\"c"')
+        self.assertEqual(unescape_command(quoted[1:-1]), text)
+
+    def test_hpl_string_escape(self):
+        self.assertEqual(escape_hpl_string("a'b\\c"), "a\\'b\\\\c")
 
 
 class MultilineStringTests(unittest.TestCase):

@@ -25,10 +25,11 @@ from enum import StrEnum
 from achi.errors import SourceError
 from achi.text import (
     column_at,
-    escape_command,
+    escape_hpl_string,
     has_return_statement,
     line_at,
     mask_strings,
+    quote_command,
 )
 
 # ---------------------------------------------------------------------------
@@ -444,25 +445,26 @@ def compile_form(
     _validate_elements(kind, document, path)
 
     prefix = kind.edit_prefix
-    quoted = f'"{name}"'
+    quoted = quote_command(name)
     lines = [f'customform remove {quoted}', f'customform add {quoted} {kind.value}']
 
     if 'title' in document.top:
-        body = escape_command(code_block(document.top['title'], path))
-        lines.append(f'{prefix} {quoted} title "{body}"')
+        body = code_block(document.top['title'], path)
+        lines.append(f'{prefix} {quoted} title {quote_command(body)}')
     else:
-        lines.append(f"{prefix} {quoted} title \"return '{name}'\"")
+        default_title = f"return '{escape_hpl_string(name)}'"
+        lines.append(f'{prefix} {quoted} title {quote_command(default_title)}')
 
     if 'content' in document.top:
-        body = escape_command(code_block(document.top['content'], path))
-        lines.append(f'{prefix} {quoted} content "{body}"')
+        body = code_block(document.top['content'], path)
+        lines.append(f'{prefix} {quoted} content {quote_command(body)}')
 
     if kind is FormKind.POPUP:
         for key in ('button1', 'button2'):
             block = document.top.get(key)
             if block is not None:
-                body = escape_command(code_block(block, path))
-                lines.append(f'editpopupform {quoted} {key} "{body}"')
+                body = code_block(block, path)
+                lines.append(f'editpopupform {quoted} {key} {quote_command(body)}')
     else:
         lines.extend(
             f'{prefix} {quoted} append {element.type}'
@@ -478,11 +480,12 @@ def compile_form(
             if prop in ('onselect', 'onsubmit'):
                 continue
             for block in blocks:
-                body = escape_command(code_block(block, path))
+                body = code_block(block, path)
                 action = 'append' if prop in repeatable else prop
                 if prop == 'text' and element.type in ('label', 'header'):
                     action = element.type
-                lines.append(f'{command} {quoted} {index} {action} "{body}"')
+                lines.append(
+                    f'{command} {quoted} {index} {action} {quote_command(body)}')
 
     body_parts: list[str] = []
 
@@ -512,16 +515,17 @@ def compile_form(
         body_parts.append(submit)
 
     if body_parts:
-        body = escape_command('\n'.join(body_parts))
+        body = '\n'.join(body_parts)
         if 'onerror' in document.top:
             block = document.top['onerror']
             error = code_block(block, path)
             validate_refs(
                 error, kind, document, path, RefScope.ERROR, block.line)
-            error_body = escape_command(error)
-            lines.append(f'customform onsubmit {quoted} "{body}" "{error_body}"')
+            lines.append(
+                f'customform onsubmit {quoted} {quote_command(body)} '
+                f'{quote_command(error)}')
         else:
-            lines.append(f'customform onsubmit {quoted} "{body}"')
+            lines.append(f'customform onsubmit {quoted} {quote_command(body)}')
 
     if 'oncancel' in document.top:
         block = document.top['oncancel']
@@ -529,7 +533,7 @@ def compile_form(
         validate_refs(
             cancel, kind, document, path, RefScope.CANCEL, block.line)
         lines.append(
-            f'customform oncancel {quoted} "{escape_command(cancel)}"')
+            f'customform oncancel {quoted} {quote_command(cancel)}')
 
     lines.append(f'customform save {quoted}')
     return tuple(lines)

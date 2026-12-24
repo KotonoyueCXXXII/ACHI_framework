@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from achi.build.builder import BuildFailed, build
+from achi.build.registry import seed_from_uninstall
 from achi.checks import CheckOptions
 from tests.support import (
     FIXED_BUILD_INFO,
@@ -62,6 +63,36 @@ class BuildTests(unittest.TestCase):
             '"msg = \'第一行\\\\n    第二行\' | return msg"',
             result.install,
         )
+
+    def test_event_listener_string_arguments_are_quoted(self):
+        event = self.destination / '02_events' / 'quoted_listener.hpl'
+        event.write_text(
+            '/*\nEvent:\n  AddEntityServerEvent\n\nName:\n  demo/quoted_listener\n\n测试。\n*/\n'
+            'return True\n',
+            encoding='utf-8',
+        )
+        result = build(
+            self.project, info=FIXED_BUILD_INFO, options=NO_LANGUAGE_CHECKS)
+        self.assertIn('systemevent destroy "demo/quoted_listener"', result.install)
+        self.assertIn(
+            'systemevent listen "AddEntityServerEvent" "demo/quoted_listener"',
+            result.install,
+        )
+        self.assertIn(
+            'systemevent destroy "scheduler/tick"',
+            result.uninstall,
+        )
+
+    def test_uninstall_seed_accepts_quoted_event_names(self):
+        uninstall = self.destination / 'seed-destroy.mcfunction'
+        uninstall.write_text(
+            'systemevent destroy "demo/quoted_listener"\n'
+            'customfunction remove "demo/func"\n',
+            encoding='utf-8',
+        )
+        registry = seed_from_uninstall(uninstall)
+        self.assertEqual(registry.events, ['demo/quoted_listener'])
+        self.assertEqual(registry.functions, ['demo/func'])
 
     def test_failed_checks_stop_before_install(self):
         bad = self.destination / '03_functions' / 'bad.hpl'

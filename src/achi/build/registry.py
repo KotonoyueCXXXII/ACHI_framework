@@ -66,7 +66,8 @@ def seed_from_uninstall(path: Path) -> Registry:
         for line in handle:
             line = line.strip()
             if line.startswith('systemevent destroy '):
-                registry.events.append(line.removeprefix('systemevent destroy '))
+                registry.events.append(
+                    line.removeprefix('systemevent destroy ').strip('"'))
             elif line.startswith('customfunction remove '):
                 registry.functions.append(
                     line.removeprefix('customfunction remove ').strip('"'))
@@ -114,7 +115,8 @@ def render_uninstall(registry: Registry, count: int, timestamp: str) -> str:
         '',
         '# ── 销毁所有系统事件 ──',
     ]
-    lines.extend(f'systemevent destroy {name}' for name in registry.events)
+    lines.extend(
+        f'systemevent destroy "{name}"' for name in registry.events)
     lines.extend(['', '# ── 移除所有自定义函数 ──'])
     lines.extend(f'customfunction remove "{name}"' for name in registry.functions)
     lines.extend(['', '# ── 移除所有表单 ──'])

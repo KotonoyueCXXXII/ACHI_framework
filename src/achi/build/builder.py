@@ -131,9 +131,9 @@ def process_events(manifest: Manifest) -> list[str]:
         body = _expand_body(source)
         if not body:
             raise SourceError(source.display, '事件处理代码为空')
-        parts.append(f'systemevent destroy {name}')
+        parts.append(f'systemevent destroy "{name}"')
         parts.append(
-            f'systemevent listen {mc_event} {name} '
+            f'systemevent listen "{mc_event}" "{name}" '
             f'"{compress(escape_command(body))}" '
             f'"{_event_onerror(mc_event, name)}"')
     return parts
